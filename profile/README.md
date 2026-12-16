@@ -29,7 +29,6 @@ open-source projects public.
 | [Intave](https://github.com/BlockStormHU/mc-intave-fork) | Anticheat |
 | [Gen-Splitting](https://github.com/BlockStormHU/mc-gen-splitting-fork) | Generator drop sharing for MBedwars |
 | [PhantomWorlds](https://github.com/BlockStormHU/mc-phantomworlds-fork) | World management for Bukkit servers |
-| [enhanced-server-sorter](https://github.com/BlockStormHU/pelican-enhanced-server-sorter-fork) | Server folders for the Pelican panel |
 
 Each fork keeps its original license. Changes we make there are released under the same terms.
 
