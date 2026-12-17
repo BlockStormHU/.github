@@ -51,20 +51,16 @@
 
 ## 🛠️ What we work with
 
-<p>
-  <img src="https://img.shields.io/badge/Java_25-142628?style=flat-square&logo=openjdk&logoColor=3ad0dc" alt="Java 25">
-  <img src="https://img.shields.io/badge/Gradle-142628?style=flat-square&logo=gradle&logoColor=3ad0dc" alt="Gradle">
-  <img src="https://img.shields.io/badge/Paper_·_Purpur_·_Folia-142628?style=flat-square" alt="Paper, Purpur, Folia">
-  <img src="https://img.shields.io/badge/Velocity-142628?style=flat-square" alt="Velocity">
-  <img src="https://img.shields.io/badge/TypeScript-142628?style=flat-square&logo=typescript&logoColor=3ad0dc" alt="TypeScript">
-  <img src="https://img.shields.io/badge/Node.js-142628?style=flat-square&logo=nodedotjs&logoColor=3ad0dc" alt="Node.js">
-  <img src="https://img.shields.io/badge/Rust-142628?style=flat-square&logo=rust&logoColor=3ad0dc" alt="Rust">
-  <img src="https://img.shields.io/badge/Python-142628?style=flat-square&logo=python&logoColor=3ad0dc" alt="Python">
-  <img src="https://img.shields.io/badge/Redis-142628?style=flat-square&logo=redis&logoColor=3ad0dc" alt="Redis">
-  <img src="https://img.shields.io/badge/MySQL-142628?style=flat-square&logo=mysql&logoColor=3ad0dc" alt="MySQL">
-  <img src="https://img.shields.io/badge/Docker-142628?style=flat-square&logo=docker&logoColor=3ad0dc" alt="Docker">
-  <img src="https://img.shields.io/badge/Ansible-142628?style=flat-square&logo=ansible&logoColor=3ad0dc" alt="Ansible">
-</p>
+The languages, platforms and tools we actually use across our repositories.
+
+<table>
+<tr><td width="200"><sub><b>LANGUAGES</b></sub></td><td><a href="https://openjdk.org/"><code>Java</code></a> <a href="https://www.typescriptlang.org/"><code>TypeScript</code></a> <a href="https://www.rust-lang.org/"><code>Rust</code></a> <a href="https://www.python.org/"><code>Python</code></a></td></tr>
+<tr><td width="200"><sub><b>MINECRAFT PLATFORM</b></sub></td><td><a href="https://purpurmc.org/"><code>Purpur</code></a> <a href="https://papermc.io/software/folia"><code>Folia</code></a> <a href="https://papermc.io/software/paper"><code>Paper</code></a> <a href="https://refinedev.xyz/"><code>Carbon</code></a> <a href="https://papermc.io/software/velocity"><code>Velocity</code></a> <a href="https://github.com/retrooper/packetevents"><code>PacketEvents</code></a></td></tr>
+<tr><td width="200"><sub><b>WEB &amp; APPLICATIONS</b></sub></td><td><a href="https://nodejs.org/"><code>Node.js</code></a> <a href="https://fastify.dev/"><code>Fastify</code></a> <a href="https://react.dev/"><code>React</code></a> <a href="https://angular.dev/"><code>Angular</code></a> <a href="https://vite.dev/"><code>Vite</code></a> <a href="https://github.com/tokio-rs/axum"><code>Axum</code></a> <a href="https://webrtc.org/"><code>WebRTC</code></a> <a href="https://discord.js.org/"><code>discord.js</code></a></td></tr>
+<tr><td width="200"><sub><b>DATA STORES</b></sub></td><td><a href="https://www.mysql.com/"><code>MySQL</code></a> <a href="https://mariadb.org/"><code>MariaDB</code></a> <a href="https://redis.io/"><code>Redis</code></a></td></tr>
+<tr><td width="200"><sub><b>BUILD &amp; CI/CD</b></sub></td><td><a href="https://gradle.org/"><code>Gradle</code></a> <a href="https://www.docker.com/"><code>Docker</code></a> <a href="https://github.com/features/actions"><code>GitHub Actions</code></a> <a href="https://reposilite.com/"><code>Reposilite</code></a></td></tr>
+<tr><td width="200"><sub><b>INFRASTRUCTURE &amp; OPERATIONS</b></sub></td><td><a href="https://www.ansible.com/"><code>Ansible</code></a> <a href="https://calagopus.com/"><code>Calagopus</code></a> <a href="https://nginx.org/"><code>Nginx</code></a> <a href="https://www.wireguard.com/"><code>WireGuard</code></a> <a href="https://netfilter.org/projects/nftables/"><code>nftables</code></a> <a href="https://restic.net/"><code>Restic</code></a> <a href="https://www.zabbix.com/"><code>Zabbix</code></a> <a href="https://www.cloudflare.com/"><code>Cloudflare</code></a> <a href="https://letsencrypt.org/"><code>Let's Encrypt</code></a> <a href="https://www.debian.org/"><code>Debian</code></a></td></tr>
+</table>
 
 ## ✅ How we work
 
