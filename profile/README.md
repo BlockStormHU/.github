@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/blockstormhu/.github/main/profile/assets/hero.svg" width="100%" alt="BlockStorm">
+  <picture><img src="https://raw.githubusercontent.com/blockstormhu/.github/main/profile/assets/hero.svg" width="100%" alt="BlockStorm"></picture>
 </p>
 
 <h3 align="center">The team behind the BlockStorm Minecraft network</h3>
@@ -17,18 +17,18 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/orgs/blockstormhu/repositories?type=public"><img src="https://raw.githubusercontent.com/blockstormhu/.github/stats/highlights.svg" width="100%" alt="BlockStorm in numbers: repositories, active projects, commits in the last 12 months, projects active in the last 4 weeks, languages and open-source forks"></a>
+  <picture><img src="https://raw.githubusercontent.com/blockstormhu/.github/stats/highlights.svg" width="100%" alt="BlockStorm in numbers: repositories, active projects, commits in the last 12 months, projects active in the last 4 weeks, languages and open-source forks"></picture>
 </p>
 
 ## Activity
 
 <p align="center">
-  <a href="https://github.com/orgs/blockstormhu/repositories?type=public"><img src="https://raw.githubusercontent.com/blockstormhu/.github/stats/activity.svg" width="100%" alt="Commits per week over the last 12 months"></a>
+  <picture><img src="https://raw.githubusercontent.com/blockstormhu/.github/stats/activity.svg" width="100%" alt="Commits per week over the last 12 months"></picture>
 </p>
 
 <p align="center">
-  <a href="#what-we-build"><img src="https://raw.githubusercontent.com/blockstormhu/.github/stats/areas.svg" width="49%" alt="Active projects per area"></a>
-  <a href="#what-we-work-with"><img src="https://raw.githubusercontent.com/blockstormhu/.github/stats/languages.svg" width="49%" alt="Share of code by language in our active projects"></a>
+  <picture><img src="https://raw.githubusercontent.com/blockstormhu/.github/stats/areas.svg" width="49%" alt="Active projects per area"></picture>
+  <picture><img src="https://raw.githubusercontent.com/blockstormhu/.github/stats/languages.svg" width="49%" alt="Share of code by language in our active projects"></picture>
 </p>
 
 ## What we build
@@ -39,17 +39,17 @@ projects-by-area card above is counted from our repositories every day.
 ## Open-source forks
 
 <p align="center">
-  <a href="https://github.com/orgs/blockstormhu/repositories?type=fork"><img src="https://raw.githubusercontent.com/blockstormhu/.github/stats/forks.svg" width="100%" alt="Our open-source forks, the projects they come from, when they were last updated and whether we still maintain them. Opens the list of forks."></a>
+  <picture><img src="https://raw.githubusercontent.com/blockstormhu/.github/stats/forks.svg" width="100%" alt="Our open-source forks, the projects they come from, when they were last updated and whether we still maintain them."></picture>
 </p>
 
-<p align="center"><sub>Click the card for every fork. Each fork keeps its original license; changes we make there are released under the same terms.</sub></p>
+<p align="center"><sub>Each fork keeps its original license; changes we make there are released under the same terms.</sub></p>
 
 ## What we work with
 
 The languages, platforms and tools our active projects use, detected from our repositories every day.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/blockstormhu/.github/stats/tech.svg" width="100%" alt="The technologies our active projects use, by category">
+  <picture><img src="https://raw.githubusercontent.com/blockstormhu/.github/stats/tech.svg" width="100%" alt="The technologies our active projects use, by category"></picture>
 </p>
 
 ## How we work

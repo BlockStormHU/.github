@@ -47,7 +47,8 @@ No dependencies beyond Python 3.11+ and the GitHub CLI.
   Technologies are named only on the `tech.svg` card, and area labels stay generic.
 - New repositories get their technology topics (see "Definitions"), or the card will miss them.
 - Badge text must pass WCAG AA on its colour; colours come from the project itself, never a stand-in of ours.
-- Images can only be clicked as a whole: wrap a card or button in a link; never rely on a link inside an SVG.
+- Only the buttons are links (an `<a>` around the button image). The banner and every card sit in a `<picture>`
+  element, which stops GitHub from linking an image to its own file; never rely on a link inside an SVG.
 - `main` takes changes only through pull requests (ruleset "Protect default branch"). The `stats` branch is written
   only by `stats.yml`; do not edit it by hand.
 - `stats.yml` must never get a `pull_request` trigger, and its job keeps `environment: stats` (the App key).
