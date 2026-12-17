@@ -704,7 +704,7 @@ def render_tech(stats: Stats, theme: dict[str, str]) -> str:
         y = top + 40
     count = sum(len(techs) for _, techs in stats.tech)
     desc = "Technologies our active projects use: " + "; ".join(
-        f"{category.capitalize()}: {', '.join(t.name for t in techs)}" for category, techs in stats.tech)
+        f"{category}: {', '.join(t.name for t in techs)}" for category, techs in stats.tech)
     subtitle = f"{count} technologies · {updated_label(stats)}"
     return card(width, int(y) + 12, theme, "Technologies", subtitle, "".join(parts), desc)
 

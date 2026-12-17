@@ -35,10 +35,10 @@ Append or update your own entries only; never write secrets, personal data or pr
 
 ## Recent Handoffs
 
-- **2026-12-17, Claude Code: auto-updating tech card, status: in review.** Branch `feat/profile-auto-tech`. Verified:
-  unit tests, a local run against the real organization with the leak check over every tracked file, a rendered
-  card. Needs: topics on the active repositories (set separately, with the user's approval), then one `stats.yml`
-  run after the merge.
+- **2026-12-17, Claude Code: auto-updating tech card, status: merged by Claude at the user's request** (the user
+  asked for every change of that session to be committed and merged). Branch `feat/profile-auto-tech`. Topics were
+  set on the active repositories with the user's approval. Verified: unit tests, a local run against the real
+  organization (all technologies detected) with the leak check over every tracked file, a rendered card.
 - **2026-12-17, Claude Code: tech badges, status: merged by Claude at the user's request (PR #14).** Branch `docs/profile-tech-badges`.
   Verified: unit tests, leak check against the real organization, a local render (all 35 badges load). Not verified:
   the live profile, which loads the badges from `main` only after the merge.
