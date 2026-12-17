@@ -20,9 +20,10 @@ NOW = datetime(2026, 6, 15, 12, 0, tzinfo=UTC)
 
 
 def repo(name: str, *, private: bool = True, fork: bool = False, archived: bool = False,
-         description: str = "", language: str = "Java", pushed_days_ago: int | None = 3) -> s.Repo:
+         description: str = "", language: str = "Java", pushed_days_ago: int | None = 3,
+         topics: tuple[str, ...] = ()) -> s.Repo:
     pushed = NOW - timedelta(days=pushed_days_ago) if pushed_days_ago is not None else None
-    return s.Repo(name, description, private, fork, archived, language, pushed)
+    return s.Repo(name, description, private, fork, archived, language, pushed, topics)
 
 
 def raw_repo(name: str, **overrides: object) -> dict:
@@ -84,6 +85,27 @@ class ComputeTests(unittest.TestCase):
     def test_areas_follow_prefixes_in_display_order(self) -> None:
         stats = s.compute(self.snapshot(), NOW)
         self.assertEqual(stats.areas, [("Minecraft plugins", 2), ("Web apps", 1), ("Other", 1)])
+
+    def test_generic_area_labels(self) -> None:
+        snapshot = s.Snapshot([repo("calagopus-x"), repo("dc-y")], {}, {"calagopus-x": [0] * 52, "dc-y": [0] * 52})
+        self.assertEqual(s.compute(snapshot, NOW).areas, [("Extensions", 1), ("Bots", 1)])
+
+    def test_tech_comes_from_languages_and_topics_of_active_projects_only(self) -> None:
+        repos = [
+            repo("mc-a", topics=("paper", "redis", "made-up-topic")),
+            repo("web-b", topics=("react",)),
+            repo("archive-c", archived=True, topics=("ansible",)),
+            repo("some-fork", fork=True, private=False, topics=("zabbix",)),
+        ]
+        languages = {"mc-a": {"Java": 10, "Go": 5}, "web-b": {"TypeScript": 0}}
+        stats = s.compute(s.Snapshot(repos, languages, {}), NOW)
+        shown = {category: [t.name for t in techs] for category, techs in stats.tech}
+        self.assertEqual(shown, {
+            "LANGUAGES": ["Java"],  # Go has no badge; TypeScript has no code
+            "MINECRAFT PLATFORM": ["Paper"],
+            "WEB & APPLICATIONS": ["React"],
+            "DATA STORES": ["Redis"],
+        })
 
     def test_language_without_a_slot_folds_into_other(self) -> None:
         stats = s.compute(self.snapshot(), NOW)
@@ -201,9 +223,11 @@ class ApiTests(unittest.TestCase):
             "repos/o/f": [s.Response(200, {"name": "f", "parent": {"full_name": "upstream/f"}})],
         })
         api.routes["orgs/o/repos"][0].body.append(raw_repo("archive-x", archived=True))
+        api.routes["orgs/o/repos"][0].body[0]["topics"] = ["paper", "redis"]
         snapshot = s.collect("o", NOW, api, lambda _: None)
         self.assertEqual(snapshot.languages, {"mc-a": {"Java": 10}})
         self.assertEqual(snapshot.upstreams, {"f": "upstream/f"})
+        self.assertEqual(snapshot.repos[0].topics, ("paper", "redis"))
         # Forks carry upstream history and archived repositories may hold imported history.
         self.assertEqual(list(snapshot.weekly_commits), ["mc-a"])
         self.assertFalse(any("/stats/" in call for call in api.calls if "mc-a" not in call))
@@ -259,6 +283,28 @@ class RenderTests(unittest.TestCase):
         snapshot = s.Snapshot([repo("mc-a")], {}, {"mc-a": [0] * 52})
         for svg in s.render_all(s.compute(snapshot, NOW)).values():
             ET.fromstring(svg)
+
+    def test_tech_card_embeds_each_badge_once_and_wraps_long_rows(self) -> None:
+        topics = tuple(topic for tech in s.tech_badges.all_tech() for topic in tech.topics)
+        snapshot = s.Snapshot([repo("mc-a", topics=topics)], {"mc-a": {"Java": 1}}, {"mc-a": [0] * 52})
+        stats = s.compute(snapshot, NOW)
+        svg = s.render_tech(stats, s.THEME)
+        root = ET.fromstring(svg)
+        images = root.findall(".//{http://www.w3.org/2000/svg}image")
+        self.assertEqual(len(images), len(s.tech_badges.all_tech()))
+        self.assertTrue(all(image.get("href", "").startswith("data:image/svg+xml;base64,") for image in images))
+        for image in images:
+            self.assertLessEqual(float(image.get("x")) + float(image.get("width")), 816)
+        # The longest row (infrastructure) needs a second line.
+        self.assertGreater(len({image.get("y") for image in images}), len(stats.tech))
+        self.assertIn("Let&#x27;s Encrypt", svg)
+        self.assertIn("prefers-reduced-motion: reduce", svg)
+
+    def test_tech_card_without_topics_shows_languages_or_a_note(self) -> None:
+        stats = s.compute(s.Snapshot([repo("mc-a")], {}, {"mc-a": [0] * 52}), NOW)
+        self.assertIn("Nothing detected yet.", s.render_tech(stats, s.THEME))
+        stats = s.compute(s.Snapshot([repo("mc-a")], {"mc-a": {"Rust": 3}}, {"mc-a": [0] * 52}), NOW)
+        self.assertIn("Rust", s.render_tech(stats, s.THEME))
 
     def test_text_is_escaped(self) -> None:
         self.assertEqual(s.esc('<a & "b">'), "&lt;a &amp; &quot;b&quot;&gt;")

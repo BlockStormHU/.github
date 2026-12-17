@@ -10,6 +10,10 @@ Append or update your own entries only; never write secrets, personal data or pr
 
 ## Key Decisions & Pitfalls
 
+- 2026-12-17 (user): the README text is generic (no panel, no "which tool for what"); technologies appear only on
+  the daily `tech.svg` card, detected from languages and repository topics. Everything that changes stays a card on
+  the `stats` branch (no bot commits to main); badges on the card cannot link to project sites. Area labels
+  "Panel extensions" and "Discord bots" became "Extensions" and "Bots".
 - 2026-12-17 (user): "What we work with" uses the StormSolutions logo badges, with the WCAG AA colours of that
   profile's tech-colours change; same categories and list as before; no emoji in profile headers.
 - 2026-12-17 (user): stats come from a daily workflow into a `stats` branch, read through an org-owned GitHub App with
@@ -31,7 +35,11 @@ Append or update your own entries only; never write secrets, personal data or pr
 
 ## Recent Handoffs
 
-- **2026-12-17, Claude Code: tech badges, status: PR open (user merges).** Branch `docs/profile-tech-badges`.
+- **2026-12-17, Claude Code: auto-updating tech card, status: merged by Claude at the user's request** (the user
+  asked for every change of that session to be committed and merged). Branch `feat/profile-auto-tech`. Topics were
+  set on the active repositories with the user's approval. Verified: unit tests, a local run against the real
+  organization (all technologies detected) with the leak check over every tracked file, a rendered card.
+- **2026-12-17, Claude Code: tech badges, status: merged by Claude at the user's request (PR #14).** Branch `docs/profile-tech-badges`.
   Verified: unit tests, leak check against the real organization, a local render (all 35 badges load). Not verified:
   the live profile, which loads the badges from `main` only after the merge.
 - **2026-12-17, Claude Code: animated public-only profile, status: merged by Claude at the user's request.** Branch

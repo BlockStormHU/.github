@@ -18,7 +18,9 @@ this script may contain a repository name, description or API path.
 from __future__ import annotations
 
 import argparse
+import base64
 import html
+import importlib.util
 import json
 import re
 import subprocess
@@ -36,12 +38,13 @@ STATS_RETRIES = 6  # GitHub answers 202 while it computes repository statistics
 # GitHub's special profile repositories (public and members-only) are not projects.
 PROFILE_REPO_PREFIX = ".github"
 
-# Repository name prefix -> area label. Order is the display order.
+# Repository name prefix -> area label. Order is the display order. Labels stay generic: the
+# technologies themselves are named only on the tech card.
 AREAS: tuple[tuple[str, str], ...] = (
     ("mc-", "Minecraft plugins"),
     ("web-", "Web apps"),
-    ("calagopus-", "Panel extensions"),
-    ("dc-", "Discord bots"),
+    ("calagopus-", "Extensions"),
+    ("dc-", "Bots"),
     ("infra-", "Infrastructure"),
 )
 OTHER_AREA = "Other"
@@ -59,6 +62,20 @@ LANGUAGE_SLOTS: dict[str, int] = {
     "Kotlin": 7,
 }
 MAX_LANGUAGE_SEGMENTS = 5  # the rest folds into "Other"
+
+
+def _load_tech_module():
+    """scripts/tech_badges.py, loaded by path: `python3 -I` leaves the script folder off sys.path."""
+    spec = importlib.util.spec_from_file_location("tech_badges", Path(__file__).with_name("tech_badges.py"))
+    if spec is None or spec.loader is None:
+        raise ImportError("scripts/tech_badges.py is missing")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules.setdefault("tech_badges", module)
+    spec.loader.exec_module(module)
+    return module
+
+
+tech_badges = _load_tech_module()
 
 
 class StatsError(Exception):
@@ -135,6 +152,7 @@ class Repo:
     archived: bool
     language: str
     pushed_at: datetime | None
+    topics: tuple[str, ...] = ()
 
     @property
     def own(self) -> bool:
@@ -152,6 +170,7 @@ class Repo:
             archived=bool(raw["archived"]),
             language=str(raw.get("language") or ""),
             pushed_at=parse_time(pushed) if pushed else None,
+            topics=tuple(str(topic) for topic in raw.get("topics") or ()),
         )
 
 
@@ -198,6 +217,8 @@ class Stats:
     languages: list[tuple[str, float]]  # share in percent, largest first, "Other" last
     language_count: int = field(default=0)
     forks_list: list[Fork] = field(default_factory=list)  # public forks only, maintained first
+    # Technologies our active projects use, by category; only entries of tech_badges.TECH, never repository text.
+    tech: list[tuple[str, list[tech_badges.Tech]]] = field(default_factory=list)
 
 
 def parse_time(value: str) -> datetime:
@@ -295,6 +316,10 @@ def compute(snapshot: Snapshot, now: datetime) -> Stats:
         for language, size in per_repo.items():
             totals[language] = totals.get(language, 0) + int(size)
 
+    used_topics = {topic for repo in active_own for topic in repo.topics}
+    used_languages = {language for per_repo in snapshot.languages.values() for language, size in per_repo.items()
+                      if int(size) > 0}
+
     return Stats(
         generated=now,
         total_repos=len(repos),
@@ -315,6 +340,7 @@ def compute(snapshot: Snapshot, now: datetime) -> Stats:
              for r in forks if not r.private),
             key=lambda f: (f.archived, f.label.lower()),
         ),
+        tech=tech_badges.detect(used_languages, used_topics),
     )
 
 
@@ -641,6 +667,48 @@ def render_areas(stats: Stats, theme: dict[str, str]) -> str:
     return card(width, height, theme, "Projects by area", subtitle, "".join(parts), desc)
 
 
+BADGE_H = 20
+
+
+def badge_width(svg: str) -> float:
+    match = re.match(r'<svg[^>]*?\swidth="([0-9.]+)"', svg)
+    if match is None:
+        raise StatsError("a committed badge has no width")
+    return float(match.group(1))
+
+
+def render_tech(stats: Stats, theme: dict[str, str]) -> str:
+    """The technologies our active projects use, as their badges, one row per category."""
+    width, top, label_x, badges_x, right, line_h, gap = 840, 64, 24, 232, 816, 28, 6
+    parts = []
+    y = top
+    for index, (category, techs) in enumerate(stats.tech):
+        parts.append(f'<g class="rise"{delay(0.15 + index * 0.08)}>')
+        parts.append(f'<line x1="24" x2="{width - 24}" y1="{y}" y2="{y}" stroke="{theme["grid"]}"/>')
+        parts.append(f'<text x="{label_x}" y="{y + 24}" font-size="11" font-weight="600" letter-spacing="0.5" '
+                     f'fill="{theme["ink2"]}">{esc(category)}</text>')
+        x, line_top = float(badges_x), y + 10
+        for tech in techs:
+            svg = tech_badges.badge_svg(tech)
+            w = badge_width(svg)
+            if x + w > right and x > badges_x:
+                x, line_top = float(badges_x), line_top + line_h
+            data = base64.b64encode(svg.encode("utf-8")).decode("ascii")
+            parts.append(f'<image x="{x:.1f}" y="{line_top}" width="{w:g}" height="{BADGE_H}" '
+                         f'href="data:image/svg+xml;base64,{data}"><title>{esc(tech.name)}</title></image>')
+            x += w + gap
+        parts.append("</g>")
+        y = line_top + BADGE_H + 10
+    if not stats.tech:
+        parts.append(f'<text x="24" y="{top + 25}" font-size="13" fill="{theme["ink2"]}">Nothing detected yet.</text>')
+        y = top + 40
+    count = sum(len(techs) for _, techs in stats.tech)
+    desc = "Technologies our active projects use: " + "; ".join(
+        f"{category}: {', '.join(t.name for t in techs)}" for category, techs in stats.tech)
+    subtitle = f"{count} technologies · {updated_label(stats)}"
+    return card(width, int(y) + 12, theme, "Technologies", subtitle, "".join(parts), desc)
+
+
 def bar_path(x: float, y: float, width: float, height: float, radius: float = 4) -> str:
     """A horizontal bar square at the baseline (left) and rounded at its end."""
     r = min(radius, height / 2, width)
@@ -657,6 +725,7 @@ RENDERERS: dict[str, Callable[[Stats, dict[str, str]], str]] = {
     "languages": render_languages,
     "areas": render_areas,
     "forks": render_forks,
+    "tech": render_tech,
 }
 
 

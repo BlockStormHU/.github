@@ -11,13 +11,12 @@ issue templates, and the generator for the profile's statistic cards. **This rep
 - `profile/assets/hero.svg`, `profile/assets/buttons/*.svg`: the animated header (banner, light sweep, glow, drifting
   blocks) and the link buttons. Built by `scripts/profile_assets.py`; rebuild and commit after changing the banner or a
   button (a unit test fails when they are out of date).
-- `profile/assets/badges/*.svg`, `profile/logos/`: the technology badges in "What we work with" and the projects' own
-  logo files they embed. Built by `scripts/tech_badges.py`, which also writes the README table between the
-  `tech:start` and `tech:end` markers (a unit test fails when the table is out of date). Same badges, colours and
-  logos as the StormSolutions profile.
+- `scripts/tech_badges.py`: every technology the `tech.svg` card may show (category, colour, logo, topic), and the
+  badge builder. `profile/assets/badges/*.svg` are its committed badges and `profile/logos/` the projects' own logo
+  files they embed. Same badges, colours and logos as the StormSolutions profile.
 - `SECURITY.md`, `.github/ISSUE_TEMPLATE/`: defaults for every repository in the organization.
 - `scripts/org_stats.py`: the cards: `highlights.svg` (numbers strip under the header), `activity.svg`, `areas.svg`,
-  `languages.svg`, `forks.svg`, all in one dark brand style that matches the banner, with entrance animations.
+  `languages.svg`, `forks.svg`, `tech.svg`, all in one dark brand style that matches the banner, with entrance animations.
 - `tests/`: unit tests for the generator, synthetic data only.
 - `.github/workflows/stats.yml`: daily job that renders the cards and pushes them to the `stats` branch.
 - `.github/workflows/ci.yml`: unit tests on pull requests.
@@ -28,7 +27,7 @@ issue templates, and the generator for the profile's statistic cards. **This rep
 - Cards, locally (uses your `gh` login, writes nothing to git):
   `python3 -I scripts/org_stats.py --org blockstormhu --out /tmp/stats --check profile/README.md`
 - Header and buttons: `python3 -I scripts/profile_assets.py`
-- Technology badges and their README table (fetches from shields.io; run by hand, never in CI):
+- Technology badges, after adding a technology to `TECH` (fetches from shields.io; run by hand, never in CI):
   `python3 -I scripts/tech_badges.py`
 
 No dependencies beyond Python 3.11+ and the GitHub CLI.
@@ -44,6 +43,9 @@ No dependencies beyond Python 3.11+ and the GitHub CLI.
 - Animations are CSS inside the SVGs, never scripts, and every one stops under `prefers-reduced-motion: reduce`.
   Nothing may be hidden outside the keyframes, so a still card always shows its final state.
 - Profile headers are plain text, no emoji. Links to a section use its plain anchor (`#what-we-build`).
+- The README text stays generic: no panel, no product names and nothing about which tool serves which purpose.
+  Technologies are named only on the `tech.svg` card, and area labels stay generic.
+- New repositories get their technology topics (see "Definitions"), or the card will miss them.
 - Badge text must pass WCAG AA on its colour; colours come from the project itself, never a stand-in of ours.
 - Images can only be clicked as a whole: wrap a card or button in a link; never rely on a link inside an SVG.
 - `main` takes changes only through pull requests (ruleset "Protect default branch"). The `stats` branch is written
@@ -72,3 +74,7 @@ also returns every pull request's diff).
 - Projects with commits: active projects with at least one commit in the last 4 weeks.
 - Forks card: public forks only, maintained first, with the project they were forked from.
 - Areas come from the name prefix (`mc-`, `web-`, `calagopus-`, `dc-`, `infra-`); anything else counts as Other.
+- Tech card: a language shows when an active project has code in it (and the language is in `TECH`); anything
+  else shows when an active project carries its topic (`Tech.topics`: the slug of the name, e.g. `paper`,
+  `github-actions`, `discord-js`, or `nodejs` and `letsencrypt`). Topics not in `TECH` are ignored. Topics need
+  only Metadata: read.
