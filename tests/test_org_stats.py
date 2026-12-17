@@ -1,0 +1,277 @@
+"""Unit tests for scripts/org_stats.py. Synthetic data only; no network."""
+
+from __future__ import annotations
+
+import contextlib
+import io
+import subprocess
+import sys
+import unittest
+import xml.etree.ElementTree as ET
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+
+import org_stats as s  # noqa: E402
+
+NOW = datetime(2026, 6, 15, 12, 0, tzinfo=UTC)
+
+
+def repo(name: str, *, private: bool = True, fork: bool = False, archived: bool = False,
+         description: str = "", language: str = "Java", pushed_days_ago: int | None = 3) -> s.Repo:
+    pushed = NOW - timedelta(days=pushed_days_ago) if pushed_days_ago is not None else None
+    return s.Repo(name, description, private, fork, archived, language, pushed,
+                  f"https://github.com/example-org/{name}")
+
+
+def raw_repo(name: str, **overrides: object) -> dict:
+    raw = {"name": name, "description": None, "private": True, "fork": False, "archived": False,
+           "language": "Java", "pushed_at": "2026-06-10T00:00:00Z",
+           "html_url": f"https://github.com/example-org/{name}"}
+    raw.update(overrides)
+    return raw
+
+
+class FakeApi:
+    """Answers API paths from a dict of path prefix -> list of responses."""
+
+    def __init__(self, routes: dict[str, list[s.Response]]) -> None:
+        self.routes = routes
+        self.calls: list[str] = []
+
+    def __call__(self, path: str) -> s.Response:
+        self.calls.append(path)
+        for prefix, responses in self.routes.items():
+            if path.startswith(prefix):
+                return responses.pop(0) if len(responses) > 1 else responses[0]
+        raise AssertionError(f"unexpected path {path}")
+
+
+class ComputeTests(unittest.TestCase):
+    def snapshot(self) -> s.Snapshot:
+        repos = [
+            repo("mc-alpha", description="A synthetic gameplay plugin"),
+            repo("mc-beta", pushed_days_ago=90),
+            repo("web-gamma", language="TypeScript"),
+            repo("loose-tool"),
+            repo("archive-old", archived=True, pushed_days_ago=400),
+            repo("upstream-fork", private=False, fork=True),
+            repo("old-fork", private=False, fork=True, archived=True, pushed_days_ago=None),
+            repo(".github", private=False, language=""),
+            repo(".github-members", language=""),
+        ]
+        weekly = {name: [1] * 52 for name in ("mc-alpha", "mc-beta", "web-gamma", "loose-tool")}
+        languages = {"mc-alpha": {"Java": 600}, "web-gamma": {"TypeScript": 300, "Go": 100}}
+        return s.Snapshot(repos, languages, weekly, merged_prs_12m=7)
+
+    def test_counts(self) -> None:
+        stats = s.compute(self.snapshot(), NOW)
+        self.assertEqual(stats.total_repos, 9)
+        self.assertEqual((stats.private_repos, stats.public_repos), (6, 3))
+        self.assertEqual(stats.active_projects, 4)  # forks, archived and profile repositories excluded
+        self.assertEqual(stats.archived_repos, 2)
+        self.assertEqual((stats.forks, stats.active_forks), (2, 1))
+        self.assertEqual(stats.committed_4w, 4)
+        self.assertEqual(stats.commits_12m, 4 * 52)
+        self.assertEqual(stats.merged_prs_12m, 7)
+
+    def test_projects_with_recent_commits(self) -> None:
+        snapshot = self.snapshot()
+        weekly = dict(snapshot.weekly_commits, **{"mc-beta": [3] * 48 + [0] * 4})
+        stats = s.compute(s.Snapshot(snapshot.repos, snapshot.languages, weekly, 0), NOW)
+        self.assertEqual(stats.committed_4w, 3)
+
+    def test_areas_follow_prefixes_in_display_order(self) -> None:
+        stats = s.compute(self.snapshot(), NOW)
+        self.assertEqual(stats.areas, [("Minecraft plugins", 2), ("Web apps", 1), ("Other", 1)])
+
+    def test_language_without_a_slot_folds_into_other(self) -> None:
+        stats = s.compute(self.snapshot(), NOW)
+        self.assertEqual([name for name, _ in stats.languages], ["Java", "TypeScript", "Other"])
+        self.assertAlmostEqual(sum(share for _, share in stats.languages), 100.0)
+        self.assertEqual(stats.language_count, 3)
+
+    def test_language_shares_cap_and_empty(self) -> None:
+        totals = {name: 100 - i for i, name in enumerate(s.LANGUAGE_SLOTS)}
+        shares = s.language_shares(totals)
+        self.assertEqual(len(shares), s.MAX_LANGUAGE_SEGMENTS + 1)
+        self.assertEqual(shares[-1][0], "Other")
+        self.assertEqual(s.language_shares({}), [])
+
+
+class LeakGuardTests(unittest.TestCase):
+    private = [repo("mc-secretplugin", description="Very confidential anticheat thing")]
+
+    def test_finds_name_case_insensitively_without_echoing_it(self) -> None:
+        findings = s.find_leaks({"card.svg": "<text>MC-SecretPlugin</text>"}, self.private)
+        self.assertEqual(findings, ["card.svg contains a private repository name"])
+        self.assertNotIn("secretplugin", " ".join(findings).lower())
+
+    def test_finds_description(self) -> None:
+        findings = s.find_leaks({"README.md": "we ship a very CONFIDENTIAL anticheat thing"}, self.private)
+        self.assertEqual(findings, ["README.md contains a private repository description"])
+
+    def test_clean_output_passes(self) -> None:
+        self.assertEqual(s.find_leaks({"a.svg": "Minecraft plugins 2"}, self.private), [])
+
+    def test_short_descriptions_are_not_needles(self) -> None:
+        private = [repo("mc-x1y2z3", description="Plugin")]
+        self.assertEqual(s.find_leaks({"a.svg": "Minecraft plugin"}, private), [])
+
+    def test_rendered_cards_never_contain_repository_names(self) -> None:
+        snapshot = ComputeTests().snapshot()
+        cards = s.render_all(s.compute(snapshot, NOW))
+        self.assertEqual(s.find_leaks(cards, [r for r in snapshot.repos if r.private]), [])
+
+    def test_generator_itself_names_no_private_repository(self) -> None:
+        source = (Path(s.__file__)).read_text(encoding="utf-8")
+        self.assertEqual(s.find_leaks({"generator": source}, self.private), [])
+
+
+class ApiTests(unittest.TestCase):
+    def test_participation_retries_while_computing(self) -> None:
+        api = FakeApi({"repos/o/r/stats/participation": [
+            s.Response(202, {}), s.Response(202, {}), s.Response(200, {"all": [2] * 52})]})
+        sleeps: list[float] = []
+        self.assertEqual(s.participation("o", "r", api, sleeps.append), [2] * 52)
+        self.assertEqual(sleeps, [1, 2])
+
+    def test_participation_empty_repository(self) -> None:
+        api = FakeApi({"repos/o/r/stats/participation": [s.Response(204, None)]})
+        self.assertEqual(s.participation("o", "r", api, lambda _: None), [0] * 52)
+
+    def test_participation_pads_short_series(self) -> None:
+        api = FakeApi({"repos/o/r/stats/participation": [s.Response(200, {"all": [5, 6]})]})
+        self.assertEqual(s.participation("o", "r", api, lambda _: None)[-3:], [0, 5, 6])
+
+    def test_participation_gives_up(self) -> None:
+        api = FakeApi({"repos/o/r/stats/participation": [s.Response(202, {})]})
+        with self.assertRaises(s.StatsError):
+            s.participation("o", "r", api, lambda _: None)
+        self.assertEqual(len(api.calls), s.STATS_RETRIES)
+
+    def test_merged_pull_requests_counts_window_and_stops_early(self) -> None:
+        since = NOW - timedelta(days=365)
+        recent = {"merged_at": "2026-05-01T00:00:00Z", "updated_at": "2026-05-01T00:00:00Z"}
+        closed = {"merged_at": None, "updated_at": "2026-04-01T00:00:00Z"}
+        old = {"merged_at": "2025-01-01T00:00:00Z", "updated_at": "2025-01-02T00:00:00Z"}
+        page1 = [recent] * 60 + [closed] * 39 + [old]
+        api = FakeApi({"repos/o/r/pulls": [s.Response(200, page1), s.Response(200, [recent])]})
+        self.assertEqual(s.merged_pull_requests("o", "r", since, api), 60)
+        self.assertEqual(len(api.calls), 1)  # page 1 already ended before the window
+
+    def test_paginate_follows_full_pages(self) -> None:
+        api = FakeApi({"orgs/o/repos": [s.Response(200, [{}] * 100), s.Response(200, [{}] * 3)]})
+        self.assertEqual(len(s.paginate("orgs/o/repos?type=all", api)), 103)
+        self.assertIn("&per_page=100&page=2", api.calls[1])
+
+    def test_paginate_rejects_non_list(self) -> None:
+        api = FakeApi({"x": [s.Response(200, {"message": "nope"})]})
+        with self.assertRaises(s.StatsError):
+            s.paginate("x", api)
+
+    def test_gh_api_error_does_not_echo_the_path(self) -> None:
+        done = subprocess.CompletedProcess([], 1, stdout="HTTP/2.0 404 Not Found\nA: b\n\n{}", stderr="")
+        with mock.patch.object(s.subprocess, "run", return_value=done):
+            with self.assertRaises(s.StatsError) as ctx:
+                s.gh_api("repos/o/mc-secretplugin/languages")
+        self.assertIn("404", str(ctx.exception))
+        self.assertNotIn("secretplugin", str(ctx.exception))
+
+    def test_gh_api_parses_status_and_body(self) -> None:
+        done = subprocess.CompletedProcess([], 0, stdout='HTTP/2.0 200 OK\r\nA: b\r\n\r\n{"Java": 1}', stderr="")
+        with mock.patch.object(s.subprocess, "run", return_value=done):
+            self.assertEqual(s.gh_api("p"), s.Response(200, {"Java": 1}))
+
+    def test_gh_api_timeout(self) -> None:
+        with mock.patch.object(s.subprocess, "run", side_effect=subprocess.TimeoutExpired("gh", 60)):
+            with self.assertRaises(s.StatsError):
+                s.gh_api("p")
+
+    def test_collect_wires_endpoints_together(self) -> None:
+        api = FakeApi({
+            "orgs/o/repos": [s.Response(200, [raw_repo("mc-a"), raw_repo("f", fork=True, private=False)])],
+            "repos/o/mc-a/languages": [s.Response(200, {"Java": 10})],
+            "repos/o/mc-a/stats/participation": [s.Response(200, {"all": [1] * 52})],
+            "repos/o/mc-a/pulls": [s.Response(200, [])],
+            "repos/o/f/pulls": [s.Response(200, [])],
+        })
+        api.routes["orgs/o/repos"][0].body.append(raw_repo("archive-x", archived=True))
+        api.routes["repos/o/archive-x/pulls"] = [s.Response(200, [])]
+        snapshot = s.collect("o", NOW, api, lambda _: None)
+        self.assertEqual(snapshot.languages, {"mc-a": {"Java": 10}})
+        # Forks carry upstream history and archived repositories may hold imported history.
+        self.assertEqual(list(snapshot.weekly_commits), ["mc-a"])
+        self.assertFalse(any("/stats/" in call for call in api.calls if "mc-a" not in call))
+
+
+class RenderTests(unittest.TestCase):
+    def test_every_card_is_well_formed_svg_in_both_themes(self) -> None:
+        cards = s.render_all(s.compute(ComputeTests().snapshot(), NOW))
+        self.assertEqual(len(cards), len(s.RENDERERS) * 2)
+        for name, svg in cards.items():
+            with self.subTest(card=name):
+                root = ET.fromstring(svg)
+                self.assertTrue(root.tag.endswith("svg"))
+                self.assertNotIn("<script", svg)
+                if name.startswith(("overview", "activity")):
+                    self.assertIn("Updated 2026-06-15", svg)
+
+    def test_zero_activity_renders(self) -> None:
+        snapshot = s.Snapshot([repo("mc-a")], {}, {"mc-a": [0] * 52}, 0)
+        for svg in s.render_all(s.compute(snapshot, NOW)).values():
+            ET.fromstring(svg)
+
+    def test_text_is_escaped(self) -> None:
+        self.assertEqual(s.esc('<a & "b">'), "&lt;a &amp; &quot;b&quot;&gt;")
+
+    def test_compact_and_ticks(self) -> None:
+        self.assertEqual(s.compact(1284), "1,284")
+        self.assertEqual(s.compact(12900), "12.9K")
+        self.assertEqual(s.compact(20000), "20K")
+        self.assertEqual(s.nice_step(7), 2)
+        self.assertEqual(s.nice_step(180), 50)
+
+
+class MembersTests(unittest.TestCase):
+    def test_catalogue_groups_by_area_and_escapes_pipes(self) -> None:
+        repos = [repo("mc-a", description="x | y"), repo("web-b"), repo("up", private=False, fork=True),
+                 repo("archive-z", archived=True, description="gone")]
+        text = s.render_catalogue("o", repos, NOW, lambda name: "tests.yml" if name == "mc-a" else None,
+                                  lambda name: "upstream/up")
+        self.assertIn("### Minecraft plugins", text)
+        self.assertIn("x \\| y", text)
+        self.assertIn("actions/workflows/tests.yml/badge.svg", text)
+        self.assertIn("[upstream/up](https://github.com/upstream/up)", text)
+        self.assertIn("Archived projects", text)
+
+    def test_replace_catalogue(self) -> None:
+        doc = f"head\n{s.CATALOGUE_START}\nold\n{s.CATALOGUE_END}\ntail"
+        new = s.replace_catalogue(doc, "new")
+        self.assertEqual(new, f"head\n{s.CATALOGUE_START}\nnew\n{s.CATALOGUE_END}\ntail")
+        with self.assertRaises(s.StatsError):
+            s.replace_catalogue("no markers", "x")
+
+
+class MainTests(unittest.TestCase):
+    def test_unexpected_errors_print_only_the_type(self) -> None:
+        err = io.StringIO()
+        with mock.patch.object(s, "run_public", side_effect=KeyError("mc-secretplugin")), \
+                contextlib.redirect_stderr(err):
+            self.assertEqual(s.main(["--org", "o", "--out", "x"]), 1)
+        self.assertEqual(err.getvalue().strip(), "error: unexpected KeyError")
+
+    def test_refuses_to_write_when_output_would_leak(self) -> None:
+        snapshot = s.Snapshot([repo("mc-a"), repo("mc-hidden")], {}, {"mc-a": [0] * 52, "mc-hidden": [0] * 52}, 0)
+        with mock.patch.object(s, "collect", return_value=snapshot), \
+                mock.patch.object(Path, "read_text", side_effect=lambda *a, **k: "mentions mc-hidden"), \
+                mock.patch.object(Path, "write_text") as write:
+            with self.assertRaises(s.StatsError):
+                s.run_public("o", Path("out"), [Path("README.md")], NOW)
+            write.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()

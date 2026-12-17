@@ -1,0 +1,27 @@
+# Runs the stats generator's unit tests on pull requests. No secrets here: the
+# leak check against real private repositories runs only in stats.yml.
+name: CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Compile
+        run: python3 -m py_compile scripts/org_stats.py
+
+      - name: Unit tests
+        run: python3 -m unittest discover -s tests -v
