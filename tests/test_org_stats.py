@@ -64,7 +64,7 @@ class ComputeTests(unittest.TestCase):
         ]
         weekly = {name: [1] * 52 for name in ("mc-alpha", "mc-beta", "web-gamma", "loose-tool")}
         languages = {"mc-alpha": {"Java": 600}, "web-gamma": {"TypeScript": 300, "Go": 100}}
-        return s.Snapshot(repos, languages, weekly, merged_prs_12m=7)
+        return s.Snapshot(repos, languages, weekly)
 
     def test_counts(self) -> None:
         stats = s.compute(self.snapshot(), NOW)
@@ -75,12 +75,11 @@ class ComputeTests(unittest.TestCase):
         self.assertEqual((stats.forks, stats.active_forks), (2, 1))
         self.assertEqual(stats.committed_4w, 4)
         self.assertEqual(stats.commits_12m, 4 * 52)
-        self.assertEqual(stats.merged_prs_12m, 7)
 
     def test_projects_with_recent_commits(self) -> None:
         snapshot = self.snapshot()
         weekly = dict(snapshot.weekly_commits, **{"mc-beta": [3] * 48 + [0] * 4})
-        stats = s.compute(s.Snapshot(snapshot.repos, snapshot.languages, weekly, 0), NOW)
+        stats = s.compute(s.Snapshot(snapshot.repos, snapshot.languages, weekly), NOW)
         self.assertEqual(stats.committed_4w, 3)
 
     def test_areas_follow_prefixes_in_display_order(self) -> None:
@@ -116,6 +115,14 @@ class LeakGuardTests(unittest.TestCase):
     def test_clean_output_passes(self) -> None:
         self.assertEqual(s.find_leaks({"a.svg": "Minecraft plugins 2"}, self.private), [])
 
+    def test_names_match_only_as_whole_tokens(self) -> None:
+        private = [repo("stats")]
+        self.assertEqual(s.find_leaks({"a.svg": "statistics and stats-card and .stats"}, private), [])
+        self.assertEqual(s.find_leaks({"a.md": "see (stats) for details"}, private),
+                         ["a.md contains a private repository name"])
+        self.assertEqual(s.find_leaks({"a.md": "github.com/example-org/stats/issues"}, private),
+                         ["a.md contains a private repository name"])
+
     def test_short_descriptions_are_not_needles(self) -> None:
         private = [repo("mc-x1y2z3", description="Plugin")]
         self.assertEqual(s.find_leaks({"a.svg": "Minecraft plugin"}, private), [])
@@ -131,36 +138,33 @@ class LeakGuardTests(unittest.TestCase):
 
 
 class ApiTests(unittest.TestCase):
-    def test_participation_retries_while_computing(self) -> None:
-        api = FakeApi({"repos/o/r/stats/participation": [
-            s.Response(202, {}), s.Response(202, {}), s.Response(200, {"all": [2] * 52})]})
+    def test_participation_polls_only_pending_repositories_in_rounds(self) -> None:
+        api = FakeApi({
+            "repos/o/a/stats/participation": [s.Response(202, {}), s.Response(200, {"all": [2] * 52})],
+            "repos/o/b/stats/participation": [s.Response(200, {"all": [1] * 52})],
+        })
         sleeps: list[float] = []
-        self.assertEqual(s.participation("o", "r", api, sleeps.append), [2] * 52)
-        self.assertEqual(sleeps, [1, 2])
+        weekly = s.participation("o", ["a", "b"], api, sleeps.append)
+        self.assertEqual(weekly, {"a": [2] * 52, "b": [1] * 52})
+        self.assertEqual(sleeps, [2])  # one pause between the two rounds
+        self.assertEqual(api.calls.count("repos/o/b/stats/participation"), 1)
 
     def test_participation_empty_repository(self) -> None:
         api = FakeApi({"repos/o/r/stats/participation": [s.Response(204, None)]})
-        self.assertEqual(s.participation("o", "r", api, lambda _: None), [0] * 52)
+        self.assertEqual(s.participation("o", ["r"], api, lambda _: None), {"r": [0] * 52})
 
     def test_participation_pads_short_series(self) -> None:
         api = FakeApi({"repos/o/r/stats/participation": [s.Response(200, {"all": [5, 6]})]})
-        self.assertEqual(s.participation("o", "r", api, lambda _: None)[-3:], [0, 5, 6])
+        self.assertEqual(s.participation("o", ["r"], api, lambda _: None)["r"][-3:], [0, 5, 6])
 
-    def test_participation_gives_up(self) -> None:
+    def test_participation_gives_up_without_a_final_pause(self) -> None:
         api = FakeApi({"repos/o/r/stats/participation": [s.Response(202, {})]})
+        sleeps: list[float] = []
         with self.assertRaises(s.StatsError):
-            s.participation("o", "r", api, lambda _: None)
+            s.participation("o", ["r"], api, sleeps.append)
         self.assertEqual(len(api.calls), s.STATS_RETRIES)
-
-    def test_merged_pull_requests_counts_window_and_stops_early(self) -> None:
-        since = NOW - timedelta(days=365)
-        recent = {"merged_at": "2026-05-01T00:00:00Z", "updated_at": "2026-05-01T00:00:00Z"}
-        closed = {"merged_at": None, "updated_at": "2026-04-01T00:00:00Z"}
-        old = {"merged_at": "2025-01-01T00:00:00Z", "updated_at": "2025-01-02T00:00:00Z"}
-        page1 = [recent] * 60 + [closed] * 39 + [old]
-        api = FakeApi({"repos/o/r/pulls": [s.Response(200, page1), s.Response(200, [recent])]})
-        self.assertEqual(s.merged_pull_requests("o", "r", since, api), 60)
-        self.assertEqual(len(api.calls), 1)  # page 1 already ended before the window
+        self.assertEqual(len(sleeps), s.STATS_RETRIES - 1)
+        self.assertLessEqual(sum(sleeps), 60)
 
     def test_paginate_follows_full_pages(self) -> None:
         api = FakeApi({"orgs/o/repos": [s.Response(200, [{}] * 100), s.Response(200, [{}] * 3)]})
@@ -195,16 +199,15 @@ class ApiTests(unittest.TestCase):
             "orgs/o/repos": [s.Response(200, [raw_repo("mc-a"), raw_repo("f", fork=True, private=False)])],
             "repos/o/mc-a/languages": [s.Response(200, {"Java": 10})],
             "repos/o/mc-a/stats/participation": [s.Response(200, {"all": [1] * 52})],
-            "repos/o/mc-a/pulls": [s.Response(200, [])],
-            "repos/o/f/pulls": [s.Response(200, [])],
         })
         api.routes["orgs/o/repos"][0].body.append(raw_repo("archive-x", archived=True))
-        api.routes["repos/o/archive-x/pulls"] = [s.Response(200, [])]
         snapshot = s.collect("o", NOW, api, lambda _: None)
         self.assertEqual(snapshot.languages, {"mc-a": {"Java": 10}})
         # Forks carry upstream history and archived repositories may hold imported history.
         self.assertEqual(list(snapshot.weekly_commits), ["mc-a"])
         self.assertFalse(any("/stats/" in call for call in api.calls if "mc-a" not in call))
+        # Metadata: read covers every endpoint used; nothing may need Pull requests or Contents.
+        self.assertFalse(any("/pulls" in call or "/contents" in call or "/releases" in call for call in api.calls))
 
 
 class RenderTests(unittest.TestCase):
@@ -220,7 +223,7 @@ class RenderTests(unittest.TestCase):
                     self.assertIn("Updated 2026-06-15", svg)
 
     def test_zero_activity_renders(self) -> None:
-        snapshot = s.Snapshot([repo("mc-a")], {}, {"mc-a": [0] * 52}, 0)
+        snapshot = s.Snapshot([repo("mc-a")], {}, {"mc-a": [0] * 52})
         for svg in s.render_all(s.compute(snapshot, NOW)).values():
             ET.fromstring(svg)
 
@@ -264,7 +267,7 @@ class MainTests(unittest.TestCase):
         self.assertEqual(err.getvalue().strip(), "error: unexpected KeyError")
 
     def test_refuses_to_write_when_output_would_leak(self) -> None:
-        snapshot = s.Snapshot([repo("mc-a"), repo("mc-hidden")], {}, {"mc-a": [0] * 52, "mc-hidden": [0] * 52}, 0)
+        snapshot = s.Snapshot([repo("mc-a"), repo("mc-hidden")], {}, {"mc-a": [0] * 52, "mc-hidden": [0] * 52})
         with mock.patch.object(s, "collect", return_value=snapshot), \
                 mock.patch.object(Path, "read_text", side_effect=lambda *a, **k: "mentions mc-hidden"), \
                 mock.patch.object(Path, "write_text") as write:

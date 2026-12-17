@@ -168,7 +168,6 @@ class Snapshot:
     repos: list[Repo]
     languages: dict[str, dict[str, int]]  # own active repo -> bytes per language
     weekly_commits: dict[str, list[int]]  # own active repo -> 52 weekly counts, oldest first
-    merged_prs_12m: int
 
 
 @dataclass(frozen=True)
@@ -185,7 +184,6 @@ class Stats:
     active_forks: int
     committed_4w: int  # active projects with a commit in the last 4 weeks
     commits_12m: int
-    merged_prs_12m: int
     weekly_commits: list[int]  # 52 weeks, oldest first
     areas: list[tuple[str, int]]  # display order, empty areas dropped
     languages: list[tuple[str, float]]  # share in percent, largest first, "Other" last
@@ -208,58 +206,47 @@ def area_of(name: str) -> str:
 
 def collect(org: str, now: datetime, api: Callable[[str], Response] = gh_api,
             sleep: Callable[[float], None] = time.sleep) -> Snapshot:
+    """Everything the cards need. Every call needs only Metadata: read."""
     repos = [Repo.from_api(raw) for raw in paginate(f"orgs/{org}/repos?type=all", api)]
-    since = now - timedelta(days=365)
+    # Active own projects only: forks carry upstream history, and archived
+    # repositories can hold bulk-imported history that is not our work.
+    active = [repo.name for repo in repos if repo.own and not repo.archived]
 
     languages: dict[str, dict[str, int]] = {}
-    weekly: dict[str, list[int]] = {}
-    for repo in repos:
-        # Active own projects only: forks carry upstream history, and archived
-        # repositories can hold bulk-imported history that is not our work.
-        if repo.own and not repo.archived:
-            body = api(f"repos/{org}/{repo.name}/languages").body
-            languages[repo.name] = body if isinstance(body, dict) else {}
-            weekly[repo.name] = participation(org, repo.name, api, sleep)
-
-    merged = sum(merged_pull_requests(org, repo.name, since, api) for repo in repos)
-    return Snapshot(repos, languages, weekly, merged)
+    for name in active:
+        body = api(f"repos/{org}/{name}/languages").body
+        languages[name] = body if isinstance(body, dict) else {}
+    return Snapshot(repos, languages, participation(org, active, api, sleep))
 
 
-def participation(org: str, name: str, api: Callable[[str], Response],
-                  sleep: Callable[[float], None]) -> list[int]:
-    """52 weekly commit counts on the default branch (Metadata: read)."""
-    for attempt in range(STATS_RETRIES):
-        response = api(f"repos/{org}/{name}/stats/participation")
-        if response.status == 204:  # empty repository
-            return [0] * 52
-        body = response.body
-        if response.status == 200 and isinstance(body, dict) and isinstance(body.get("all"), list):
-            counts = [int(x) for x in body["all"]]
-            return ([0] * 52 + counts)[-52:]
-        sleep(min(2 ** attempt, 20))
-    raise StatsError("GitHub did not finish computing commit statistics; try again later")
+def participation(org: str, names: Sequence[str], api: Callable[[str], Response],
+                  sleep: Callable[[float], None]) -> dict[str, list[int]]:
+    """52 weekly commit counts on the default branch of each repository.
 
-
-def merged_pull_requests(org: str, name: str, since: datetime,
-                         api: Callable[[str], Response]) -> int:
-    """PRs merged since `since` (Pull requests: read).
-
-    Pages are sorted by last update, newest first; merged_at <= updated_at, so
-    once a page ends before `since` no later page can hold a newer merge.
+    GitHub answers 202 while it computes the numbers, so every repository is
+    asked once, then only the pending ones are asked again, in rounds with a
+    growing pause (at most about 50 seconds in total).
     """
-    count = 0
-    path = f"repos/{org}/{name}/pulls?state=closed&sort=updated&direction=desc"
-    for page in range(1, MAX_PAGES + 1):
-        body = api(f"{path}&per_page={PAGE_SIZE}&page={page}").body
-        if not isinstance(body, list):
-            raise StatsError("GitHub API returned an unexpected list response")
-        for pull in body:
-            merged_at = pull.get("merged_at")
-            if merged_at and parse_time(merged_at) >= since:
-                count += 1
-        if len(body) < PAGE_SIZE or parse_time(body[-1]["updated_at"]) < since:
-            return count
-    raise StatsError(f"a pull request listing has more than {MAX_PAGES} pages")
+    weekly: dict[str, list[int]] = {}
+    pending = list(names)
+    for attempt in range(STATS_RETRIES):
+        if attempt:
+            sleep(min(2 ** attempt, 20))
+        still_pending = []
+        for name in pending:
+            response = api(f"repos/{org}/{name}/stats/participation")
+            body = response.body
+            if response.status == 204:  # empty repository
+                weekly[name] = [0] * 52
+            elif response.status == 200 and isinstance(body, dict) and isinstance(body.get("all"), list):
+                counts = [int(x) for x in body["all"]]
+                weekly[name] = ([0] * 52 + counts)[-52:]
+            else:
+                still_pending.append(name)
+        pending = still_pending
+        if not pending:
+            return weekly
+    raise StatsError("GitHub did not finish computing commit statistics; try again later")
 
 
 # ---------------------------------------------------------------- aggregation
@@ -297,7 +284,6 @@ def compute(snapshot: Snapshot, now: datetime) -> Stats:
         active_forks=sum(not r.archived for r in forks),
         committed_4w=sum(1 for counts in snapshot.weekly_commits.values() if any(counts[-4:])),
         commits_12m=sum(weekly),
-        merged_prs_12m=snapshot.merged_prs_12m,
         weekly_commits=weekly,
         areas=areas,
         languages=language_shares(totals),
@@ -328,15 +314,15 @@ def find_leaks(texts: dict[str, str], private_repos: Iterable[Repo]) -> list[str
     Findings name the file and what kind of value leaked, never the value,
     because they are printed to a public log.
     """
-    needles: list[tuple[str, str]] = []
+    patterns: list[tuple[str, re.Pattern[str]]] = []
     for repo in private_repos:
-        needles.append(("name", repo.name.lower()))
+        # A name counts only as a whole token, so "stats" does not match "statistics".
+        patterns.append(("name", re.compile(rf"(?<![\w.-]){re.escape(repo.name)}(?![\w.-])", re.IGNORECASE)))
         if len(repo.description) >= 12:
-            needles.append(("description", repo.description.lower()))
+            patterns.append(("description", re.compile(re.escape(repo.description), re.IGNORECASE)))
     findings = []
     for label, text in texts.items():
-        lowered = text.lower()
-        kinds = sorted({kind for kind, needle in needles if needle and needle in lowered})
+        kinds = sorted({kind for kind, pattern in patterns if pattern.search(text)})
         findings.extend(f"{label} contains a private repository {kind}" for kind in kinds)
     return findings
 
@@ -410,8 +396,8 @@ def render_overview(stats: Stats, theme: dict[str, str]) -> str:
          f"{stats.private_repos} private · {stats.public_repos} public"),
         ("Active projects", compact(stats.active_projects),
          f"across {areas} area{'s' if areas != 1 else ''}"),
+        ("Archived repositories", compact(stats.archived_repos), "kept for reference"),
         ("Commits", compact(stats.commits_12m), "last 12 months"),
-        ("Merged pull requests", compact(stats.merged_prs_12m), "last 12 months"),
         ("Projects with commits", compact(stats.committed_4w), "last 4 weeks"),
         ("Open-source forks", compact(stats.forks),
          f"{stats.active_forks} maintained · {stats.forks - stats.active_forks} archived"),
@@ -657,8 +643,7 @@ def run_public(org: str, out: Path, checks: Sequence[Path], now: datetime) -> No
     out.mkdir(parents=True, exist_ok=True)
     for name, content in files.items():
         (out / name).write_text(content, encoding="utf-8")
-    print(f"wrote {len(files)} cards: {stats.total_repos} repositories, {stats.commits_12m} commits, "
-          f"{stats.merged_prs_12m} merged pull requests")
+    print(f"wrote {len(files)} cards: {stats.total_repos} repositories, {stats.commits_12m} commits")
 
 
 def run_members(org: str, target: Path, now: datetime) -> None:

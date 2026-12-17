@@ -26,7 +26,7 @@ infrastructure code behind all of it. Most of it is private; our improvements to
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/blockstormhu/.github/stats/overview-dark.svg">
-    <img src="https://raw.githubusercontent.com/blockstormhu/.github/stats/overview-light.svg" width="100%" alt="BlockStorm at a glance: repositories, active projects, commits and merged pull requests in the last 12 months, projects with commits in the last 4 weeks, and open-source forks">
+    <img src="https://raw.githubusercontent.com/blockstormhu/.github/stats/overview-light.svg" width="100%" alt="BlockStorm at a glance: repositories, active projects, archived repositories, commits in the last 12 months, projects with commits in the last 4 weeks, and open-source forks">
   </picture>
 </p>
 
@@ -74,7 +74,7 @@ Docker · Ansible
 - **Tested in CI:** every active project runs its automated tests on GitHub Actions.
 - **Pinned supply chain:** workflows may only use actions pinned to a full commit SHA, enforced for the whole
   organization.
-- **Kept current:** Dependabot opens dependency and security updates.
+- **Kept current:** Dependabot opens pull requests for dependency and security updates.
 - **Built by CI:** releases and container images are built and published by workflows, not by hand.
 
 ## 🔒 Security
