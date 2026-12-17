@@ -1,6 +1,6 @@
 # Security Policy
 
-This policy covers every repository in the BlockStormHU organization and the services the BlockStorm team runs.
+This policy covers every repository in the blockstormhu organization and the services the BlockStorm team runs.
 
 ## Reporting a vulnerability
 
@@ -8,7 +8,7 @@ This policy covers every repository in the BlockStormHU organization and the ser
 
 - **Public repository:** open the repository's **Security** tab and click **Report a vulnerability**.
 - **Anything else** (a private repository, a service we run, or if you are not sure where it belongs): use
-  **https://github.com/BlockStormHU/.github/security/advisories/new**
+  **https://github.com/blockstormhu/.github/security/advisories/new**
 
 Only you and the organization's maintainers can see the report. It helps a lot if you include:
 
