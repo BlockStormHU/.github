@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """The technologies the profile can show, and their badges.
 
-TECH lists every technology the "What we work with" card may show, by category. The daily stats job
-(scripts/org_stats.py) shows the ones our active repositories use: a language when GitHub counts code in it,
-anything else when a repository carries its topic. A topic missing from TECH is ignored, so free text from a
-repository never reaches the profile.
+TECH lists every technology the "What we work with" table may show, by category, each badge linking to the
+project's site. The daily profile job (scripts/profile.py) shows the ones our active repositories use: a language
+when GitHub counts code in it, anything else when a repository carries its topic. A topic missing from TECH is
+ignored, so free text from a repository never reaches the profile.
 
 Running this script writes profile/assets/badges/*.svg (each technology's official name and logo on its
-colour). They are drawn once with shields.io and committed, so the card needs no outside service; rerun it after
+colour). They are drawn once with shields.io and committed, so the profile needs no outside service; rerun it after
 adding a technology:
 
     python3 -I scripts/tech_badges.py

@@ -1,4 +1,4 @@
-"""Unit tests for scripts/profile_assets.py and the card animations."""
+"""Unit tests for scripts/profile_assets.py and the chart animations."""
 
 from __future__ import annotations
 
@@ -9,8 +9,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-import org_stats  # noqa: E402
 import profile_assets as a  # noqa: E402
+from test_profile import p  # noqa: E402  scripts/profile.py, loaded by path
 
 TINY_JPEG = bytes.fromhex("ffd8ffe000104a46494600010100000100010000ffd9")  # synthetic, not a real banner
 
@@ -44,10 +44,10 @@ class AssetTests(unittest.TestCase):
                                  "rerun scripts/profile_assets.py and commit the result")
 
 
-class CardAnimationTests(unittest.TestCase):
-    def test_cards_animate_and_stop_for_reduced_motion(self) -> None:
-        self.assertIn("prefers-reduced-motion: reduce", org_stats.ANIMATION_STYLE)
-        self.assertEqual(org_stats.delay(0.256), ' style="animation-delay:0.26s"')
+class ChartAnimationTests(unittest.TestCase):
+    def test_charts_animate_and_stop_for_reduced_motion(self) -> None:
+        self.assertIn("prefers-reduced-motion: reduce", p.ANIMATION_STYLE)
+        self.assertEqual(p.delay(0.256), ' style="animation-delay:0.26s"')
 
 
 if __name__ == "__main__":
