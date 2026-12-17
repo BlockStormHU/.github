@@ -45,9 +45,22 @@ class TechBadgeTests(unittest.TestCase):
             with self.subTest(case=case), self.assertRaises(ValueError):
                 t.finish_badge(SAMPLE, svg)
 
-    def test_readme_table_matches_the_script(self) -> None:
-        readme = t.README.read_text(encoding="utf-8")
-        self.assertEqual(readme, t.with_section(readme), "rerun python3 -I scripts/tech_badges.py")
+    def test_detect_keeps_tech_order_and_drops_empty_categories(self) -> None:
+        shown = t.detect({"Python", "Go"}, {"redis", "nodejs", "java", "unknown"})
+        self.assertEqual([(c, [x.name for x in techs]) for c, techs in shown], [
+            ("LANGUAGES", ["Java", "Python"]),
+            ("WEB & APPLICATIONS", ["Node.js"]),
+            ("DATA STORES", ["Redis"]),
+        ])
+
+    def test_topics_are_unique_and_valid_github_topics(self) -> None:
+        topics = [topic for tech in t.all_tech() for topic in tech.topics]
+        self.assertEqual(len(topics), len(set(topics)))
+        for topic in topics:
+            self.assertRegex(topic, r"^[a-z0-9][a-z0-9-]{0,49}$")
+
+    def test_only_languages_are_detected_by_name(self) -> None:
+        self.assertEqual(t.detect({"Paper", "Redis"}, set()), [])
 
     def test_committed_badges_are_exactly_the_listed_ones(self) -> None:
         committed = sorted(path.name for path in t.BADGES.glob("*.svg"))
@@ -65,10 +78,6 @@ class TechBadgeTests(unittest.TestCase):
     def test_logo_files_are_exactly_the_used_ones(self) -> None:
         used = sorted(tech.file for tech in t.all_tech() if tech.file)
         self.assertEqual(sorted(path.name for path in t.LOGOS.iterdir()), used)
-
-    def test_markers_are_required(self) -> None:
-        with self.assertRaises(ValueError):
-            t.with_section("no markers here")
 
 
 if __name__ == "__main__":
