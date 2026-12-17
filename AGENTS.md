@@ -5,13 +5,15 @@ issue templates, and the generator for the profile's statistic cards. **This rep
 
 ## Layout
 
-- `profile/README.md`: the public organization profile shown on https://github.com/blockstormhu. It never changes on
-  its own: everything that changes is a card on the `stats` branch.
-- `profile/assets/banner.jpg`: the header banner (compressed from the BlockStorm banner artwork, 1680×336).
+- `profile/README.md`: the organization profile shown on https://github.com/blockstormhu, to everyone (there is no
+  members-only profile). It never changes on its own: everything that changes is a card on the `stats` branch.
+- `profile/assets/banner.jpg`: the banner artwork, compressed (1680×336).
+- `profile/assets/hero.svg`, `profile/assets/buttons/*.svg`: the animated header (banner, light sweep, glow, drifting
+  blocks) and the link buttons. Built by `scripts/profile_assets.py`; rebuild and commit after changing the banner or a
+  button (a unit test fails when they are out of date).
 - `SECURITY.md`, `.github/ISSUE_TEMPLATE/`: defaults for every repository in the organization.
-- `scripts/org_stats.py`: the cards (public mode) and the members-only catalogue (members mode). Cards:
-  `highlights.svg` (numbers strip under the banner), `activity.svg`, `areas.svg`, `languages.svg`, `forks.svg`, all in
-  one dark brand style that matches the banner.
+- `scripts/org_stats.py`: the cards: `highlights.svg` (numbers strip under the header), `activity.svg`, `areas.svg`,
+  `languages.svg`, `forks.svg`, all in one dark brand style that matches the banner, with entrance animations.
 - `tests/`: unit tests for the generator, synthetic data only.
 - `.github/workflows/stats.yml`: daily job that renders the cards and pushes them to the `stats` branch.
 - `.github/workflows/ci.yml`: unit tests on pull requests.
@@ -21,11 +23,7 @@ issue templates, and the generator for the profile's statistic cards. **This rep
 - Tests: `python3 -m unittest discover -s tests -v`
 - Cards, locally (uses your `gh` login, writes nothing to git):
   `python3 -I scripts/org_stats.py --org blockstormhu --out /tmp/stats --check profile/README.md`
-- Members catalogue: refreshed every day by the members-only profile repository's own workflow, which runs this
-  generator at a pinned commit of this repository. Locally:
-  `python3 -I scripts/org_stats.py --org blockstormhu --members ../org-github-private/profile/README.md`
-  (the private repository cloned into `org-github-private` next to this clone). When you change members mode, bump the
-  pinned commit in that workflow.
+- Header and buttons: `python3 -I scripts/profile_assets.py`
 
 No dependencies beyond Python 3.11+ and the GitHub CLI.
 
@@ -35,7 +33,11 @@ No dependencies beyond Python 3.11+ and the GitHub CLI.
   or commit messages. Tests use made-up names. The generator refuses to publish if a card or a `--check` file contains
   a private repository's name or description.
 - Public-mode output and errors go to public Actions logs: never print repository names, descriptions or API paths.
-- Private repositories appear on the public profile only as totals (counts, language shares, commit totals). Anything per repository belongs in the members-only profile README (private repository).
+- Private repositories appear on the profile only as totals (counts, language shares, commit totals); nothing per
+  repository.
+- Animations are CSS inside the SVGs, never scripts, and every one stops under `prefers-reduced-motion: reduce`.
+  Nothing may be hidden outside the keyframes, so a still card always shows its final state.
+- Images can only be clicked as a whole: wrap a card or button in a link; never rely on a link inside an SVG.
 - `main` takes changes only through pull requests (ruleset "Protect default branch"). The `stats` branch is written
   only by `stats.yml`; do not edit it by hand.
 - `stats.yml` must never get a `pull_request` trigger, and its job keeps `environment: stats` (the App key).

@@ -22,8 +22,7 @@ NOW = datetime(2026, 6, 15, 12, 0, tzinfo=UTC)
 def repo(name: str, *, private: bool = True, fork: bool = False, archived: bool = False,
          description: str = "", language: str = "Java", pushed_days_ago: int | None = 3) -> s.Repo:
     pushed = NOW - timedelta(days=pushed_days_ago) if pushed_days_ago is not None else None
-    return s.Repo(name, description, private, fork, archived, language, pushed,
-                  f"https://github.com/example-org/{name}")
+    return s.Repo(name, description, private, fork, archived, language, pushed)
 
 
 def raw_repo(name: str, **overrides: object) -> dict:
@@ -270,36 +269,6 @@ class RenderTests(unittest.TestCase):
         self.assertEqual(s.compact(20000), "20K")
         self.assertEqual(s.nice_step(7), 2)
         self.assertEqual(s.nice_step(180), 50)
-
-
-class MembersTests(unittest.TestCase):
-    def test_catalogue_groups_by_area_and_escapes_pipes(self) -> None:
-        repos = [repo("mc-a", description="x | y"), repo("web-b"), repo("up", private=False, fork=True),
-                 repo("archive-z", archived=True, description="gone")]
-        text = s.render_catalogue("o", repos, lambda name: "upstream/up")
-        self.assertIn("### Minecraft plugins", text)
-        self.assertIn("x \\| y", text)
-        self.assertIn("actions/workflows/tests.yml/badge.svg", text)
-        self.assertIn("[upstream/up](https://github.com/upstream/up)", text)
-        self.assertIn("Archived projects", text)
-        self.assertEqual(text, s.render_catalogue("o", repos, lambda name: "upstream/up"))  # deterministic
-
-    def test_members_run_leaves_an_unchanged_file_alone(self) -> None:
-        doc = f"head\n{s.CATALOGUE_START}\nsame\n{s.CATALOGUE_END}\ntail"
-        target = mock.Mock(spec=Path)
-        target.read_text.return_value = doc
-        with mock.patch.object(s, "paginate", return_value=[]), \
-                mock.patch.object(s, "render_catalogue", return_value="same"), \
-                contextlib.redirect_stdout(io.StringIO()):
-            s.run_members("o", target)
-        target.write_text.assert_not_called()
-
-    def test_replace_catalogue(self) -> None:
-        doc = f"head\n{s.CATALOGUE_START}\nold\n{s.CATALOGUE_END}\ntail"
-        new = s.replace_catalogue(doc, "new")
-        self.assertEqual(new, f"head\n{s.CATALOGUE_START}\nnew\n{s.CATALOGUE_END}\ntail")
-        with self.assertRaises(s.StatsError):
-            s.replace_catalogue("no markers", "x")
 
 
 class MainTests(unittest.TestCase):
