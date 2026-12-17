@@ -5,9 +5,13 @@ issue templates, and the generator for the profile's statistic cards. **This rep
 
 ## Layout
 
-- `profile/README.md`: the public organization profile shown on https://github.com/blockstormhu.
+- `profile/README.md`: the public organization profile shown on https://github.com/blockstormhu. It never changes on
+  its own: everything that changes is a card on the `stats` branch.
+- `profile/assets/banner.jpg`: the header banner (compressed from the BlockStorm banner artwork, 1680×336).
 - `SECURITY.md`, `.github/ISSUE_TEMPLATE/`: defaults for every repository in the organization.
-- `scripts/org_stats.py`: statistic cards (public mode) and the members-only catalogue (members mode).
+- `scripts/org_stats.py`: the cards (public mode) and the members-only catalogue (members mode). Cards:
+  `highlights.svg` (numbers strip under the banner), `activity.svg`, `areas.svg`, `languages.svg`, `forks.svg`, all in
+  one dark brand style that matches the banner.
 - `tests/`: unit tests for the generator, synthetic data only.
 - `.github/workflows/stats.yml`: daily job that renders the cards and pushes them to the `stats` branch.
 - `.github/workflows/ci.yml`: unit tests on pull requests.
@@ -17,9 +21,11 @@ issue templates, and the generator for the profile's statistic cards. **This rep
 - Tests: `python3 -m unittest discover -s tests -v`
 - Cards, locally (uses your `gh` login, writes nothing to git):
   `python3 -I scripts/org_stats.py --org blockstormhu --out /tmp/stats --check profile/README.md`
-- Members catalogue (local only, then open a PR on the private members-only profile repository):
+- Members catalogue: refreshed every day by the members-only profile repository's own workflow, which runs this
+  generator at a pinned commit of this repository. Locally:
   `python3 -I scripts/org_stats.py --org blockstormhu --members ../org-github-private/profile/README.md`
-  (the private repository cloned into `org-github-private` next to this clone)
+  (the private repository cloned into `org-github-private` next to this clone). When you change members mode, bump the
+  pinned commit in that workflow.
 
 No dependencies beyond Python 3.11+ and the GitHub CLI.
 
@@ -54,4 +60,5 @@ also returns every pull request's diff).
   archived.
 - Commits: last 52 weeks on the default branches of active projects (`stats/participation`).
 - Projects with commits: active projects with at least one commit in the last 4 weeks.
+- Forks card: public forks only, maintained first, with the project they were forked from.
 - Areas come from the name prefix (`mc-`, `web-`, `calagopus-`, `dc-`, `infra-`); anything else counts as Other.

@@ -1,73 +1,80 @@
-<div align="center">
+<p align="center">
+  <img src="https://raw.githubusercontent.com/blockstormhu/.github/main/profile/assets/banner.jpg" width="100%" alt="BlockStorm">
+</p>
 
-<img src="https://avatars.githubusercontent.com/u/226903060?v=4" width="96" alt="BlockStorm logo">
-
-# BlockStorm
-
-**The team behind the BlockStorm Minecraft network.**
-
-![Java 25](https://img.shields.io/badge/Java-25-orange?logo=openjdk&logoColor=white)
-![Purpur](https://img.shields.io/badge/Purpur-%E2%9C%93-7c3aed)
-![Folia](https://img.shields.io/badge/Folia-%E2%9C%93-16a34a)
-![Velocity](https://img.shields.io/badge/Velocity-%E2%9C%93-1197d1)
-![TypeScript](https://img.shields.io/badge/TypeScript-%E2%9C%93-3178c6?logo=typescript&logoColor=white)
-![Calagopus](https://img.shields.io/badge/Calagopus-%E2%9C%93-0ea5e9)
-
-</div>
-
----
-
-We build and run our own server software: a shared core library, gameplay and social plugins for the proxy and the
-game servers, web tools for the team, a Discord bot, extensions for the Calagopus panel that hosts our servers, and the
-infrastructure code behind all of it. Most of it is private; our improvements to open-source projects are public.
-
-## 📊 At a glance
+<h3 align="center">The team behind the BlockStorm Minecraft network</h3>
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/blockstormhu/.github/stats/overview-dark.svg">
-    <img src="https://raw.githubusercontent.com/blockstormhu/.github/stats/overview-light.svg" width="100%" alt="BlockStorm at a glance: repositories, active projects, archived repositories, commits in the last 12 months, projects with commits in the last 4 weeks, and open-source forks">
-  </picture>
+  We build and run our own server software: game and proxy plugins, web tools for the team, a Discord bot,
+  extensions for our server panel, and the infrastructure behind all of it.
 </p>
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/blockstormhu/.github/stats/activity-dark.svg">
-    <img src="https://raw.githubusercontent.com/blockstormhu/.github/stats/activity-light.svg" width="100%" alt="Commits per week over the last 12 months">
-  </picture>
+  <a href="#-open-source-forks"><b>Open-source forks</b></a>
+  &nbsp;·&nbsp;
+  <a href="#-how-we-work"><b>How we work</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/blockstormhu/.github/blob/main/SECURITY.md"><b>Security policy</b></a>
 </p>
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/blockstormhu/.github/stats/areas-dark.svg">
-    <img src="https://raw.githubusercontent.com/blockstormhu/.github/stats/areas-light.svg" width="49%" alt="Active projects per area">
-  </picture>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/blockstormhu/.github/stats/languages-dark.svg">
-    <img src="https://raw.githubusercontent.com/blockstormhu/.github/stats/languages-light.svg" width="49%" alt="Share of code by language in our active projects">
-  </picture>
+  <img src="https://raw.githubusercontent.com/blockstormhu/.github/stats/highlights.svg" width="100%" alt="BlockStorm in numbers: repositories, active projects, commits in the last 12 months, projects active in the last 4 weeks, languages and open-source forks">
 </p>
 
-<sub>Refreshed daily from the GitHub API. Private repositories count only towards totals; their names and contents are
-never published here.</sub>
+## 📈 Activity
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/blockstormhu/.github/stats/activity.svg" width="100%" alt="Commits per week over the last 12 months">
+</p>
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/blockstormhu/.github/stats/areas.svg" width="49%" alt="Active projects per area">
+  <img src="https://raw.githubusercontent.com/blockstormhu/.github/stats/languages.svg" width="49%" alt="Share of code by language in our active projects">
+</p>
+
+## 🧱 What we build
+
+| Area | What it covers |
+|---|---|
+| **Minecraft plugins** | A shared core library plus gameplay, social and moderation plugins for Paper, Purpur and Folia game servers and the Velocity proxy |
+| **Web apps** | Internal tools the team works in every day |
+| **Panel extensions** | Quality-of-life extensions for the Calagopus panel that hosts our servers |
+| **Discord bot** | Community tooling for our Discord server |
+| **Infrastructure** | Our servers as code: provisioning, backups, monitoring and self-hosted CI |
 
 ## 🍴 Open-source forks
 
-| Project | What it is | Upstream | Activity |
-|---|---|---|---|
-| [ZNPCsPlus](https://github.com/blockstormhu/mc-znpcsplus-fork) | Interactable fake entities (NPCs) for Spigot | [Pyrbu/ZNPCsPlus](https://github.com/Pyrbu/ZNPCsPlus) | ![last commit](https://img.shields.io/github/last-commit/blockstormhu/mc-znpcsplus-fork?label=updated&style=flat-square) |
-| [FastAsyncWorldEdit-Legacy](https://github.com/blockstormhu/mc-fastasyncworldedit-legacy-fork) | FAWE for legacy Minecraft versions | [RefineDevelopment/FastAsyncWorldEdit-Legacy](https://github.com/RefineDevelopment/FastAsyncWorldEdit-Legacy) | ![last commit](https://img.shields.io/github/last-commit/blockstormhu/mc-fastasyncworldedit-legacy-fork?label=updated&style=flat-square) |
-| [Intave](https://github.com/blockstormhu/mc-intave-fork) | Anticheat | [intave/intave](https://github.com/intave/intave) | ![last commit](https://img.shields.io/github/last-commit/blockstormhu/mc-intave-fork?label=updated&style=flat-square) |
-| [Gen-Splitting](https://github.com/blockstormhu/mc-gen-splitting-fork) | Generator drop sharing for MBedwars | [MetallicGoat/Gen-Splitting](https://github.com/MetallicGoat/Gen-Splitting) | ![last commit](https://img.shields.io/github/last-commit/blockstormhu/mc-gen-splitting-fork?label=updated&style=flat-square) |
-| [PhantomWorlds](https://github.com/blockstormhu/mc-phantomworlds-fork) | World management for Bukkit servers | [TheNewEconomy/PhantomWorlds](https://github.com/TheNewEconomy/PhantomWorlds) | ![last commit](https://img.shields.io/github/last-commit/blockstormhu/mc-phantomworlds-fork?label=updated&style=flat-square) |
-| [enhanced-server-sorter](https://github.com/blockstormhu/archive-pelican-enhanced-server-sorter-fork) | Server folders for the Pelican panel | [pelican-plugins-community/enhanced-server-sorter](https://github.com/pelican-plugins-community/enhanced-server-sorter) | ![archived](https://img.shields.io/badge/status-archived-lightgrey?style=flat-square) |
+<p align="center">
+  <img src="https://raw.githubusercontent.com/blockstormhu/.github/stats/forks.svg" width="100%" alt="Our open-source forks, the projects they come from, when they were last updated and whether we still maintain them">
+</p>
+
+<p align="center">
+  <a href="https://github.com/blockstormhu/mc-znpcsplus-fork">ZNPCsPlus</a> ·
+  <a href="https://github.com/blockstormhu/mc-fastasyncworldedit-legacy-fork">FastAsyncWorldEdit-Legacy</a> ·
+  <a href="https://github.com/blockstormhu/mc-intave-fork">Intave</a> ·
+  <a href="https://github.com/blockstormhu/mc-gen-splitting-fork">Gen-Splitting</a> ·
+  <a href="https://github.com/blockstormhu/mc-phantomworlds-fork">PhantomWorlds</a> ·
+  <a href="https://github.com/blockstormhu/archive-pelican-enhanced-server-sorter-fork">enhanced-server-sorter</a>
+</p>
 
 Each fork keeps its original license. Changes we make there are released under the same terms.
 
 ## 🛠️ What we work with
 
-Java 25 · Gradle · Paper / Purpur / Folia / Carbon · Velocity · TypeScript & Node.js · Rust · Python · Redis · MySQL ·
-Docker · Ansible
+<p>
+  <img src="https://img.shields.io/badge/Java_25-142628?style=flat-square&logo=openjdk&logoColor=3ad0dc" alt="Java 25">
+  <img src="https://img.shields.io/badge/Gradle-142628?style=flat-square&logo=gradle&logoColor=3ad0dc" alt="Gradle">
+  <img src="https://img.shields.io/badge/Paper_·_Purpur_·_Folia-142628?style=flat-square" alt="Paper, Purpur, Folia">
+  <img src="https://img.shields.io/badge/Velocity-142628?style=flat-square" alt="Velocity">
+  <img src="https://img.shields.io/badge/TypeScript-142628?style=flat-square&logo=typescript&logoColor=3ad0dc" alt="TypeScript">
+  <img src="https://img.shields.io/badge/Node.js-142628?style=flat-square&logo=nodedotjs&logoColor=3ad0dc" alt="Node.js">
+  <img src="https://img.shields.io/badge/Rust-142628?style=flat-square&logo=rust&logoColor=3ad0dc" alt="Rust">
+  <img src="https://img.shields.io/badge/Python-142628?style=flat-square&logo=python&logoColor=3ad0dc" alt="Python">
+  <img src="https://img.shields.io/badge/Redis-142628?style=flat-square&logo=redis&logoColor=3ad0dc" alt="Redis">
+  <img src="https://img.shields.io/badge/MySQL-142628?style=flat-square&logo=mysql&logoColor=3ad0dc" alt="MySQL">
+  <img src="https://img.shields.io/badge/Docker-142628?style=flat-square&logo=docker&logoColor=3ad0dc" alt="Docker">
+  <img src="https://img.shields.io/badge/Ansible-142628?style=flat-square&logo=ansible&logoColor=3ad0dc" alt="Ansible">
+</p>
 
 ## ✅ How we work
 
@@ -79,5 +86,10 @@ Docker · Ansible
 
 ## 🔒 Security
 
-Please don't report security problems in public issues. Follow our [security policy](https://github.com/blockstormhu/.github/blob/main/SECURITY.md)
-to report them privately.
+Please don't report security problems in public issues. Follow our
+[security policy](https://github.com/blockstormhu/.github/blob/main/SECURITY.md) to report them privately.
+
+---
+
+<sub>Numbers and cards refresh every day from the GitHub API. Private repositories count only towards totals; their
+names and contents are never published here.</sub>
