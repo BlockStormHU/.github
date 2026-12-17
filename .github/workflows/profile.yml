@@ -92,7 +92,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: stats # the App keys: stats for the leak check, publisher for the push
-    permissions: {} # the push uses the publisher App's token, never GITHUB_TOKEN
+    permissions:
+      contents: read # checkout only; the push uses the publisher App's token, never GITHUB_TOKEN
     steps:
       - name: Require the Apps
         env:
