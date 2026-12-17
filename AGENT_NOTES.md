@@ -10,6 +10,8 @@ Append or update your own entries only; never write secrets, personal data or pr
 
 ## Key Decisions & Pitfalls
 
+- 2026-12-17 (user): "What we work with" uses the StormSolutions logo badges, with the WCAG AA colours of that
+  profile's tech-colours change; same categories and list as before; no emoji in profile headers.
 - 2026-12-17 (user): stats come from a daily workflow into a `stats` branch, read through an org-owned GitHub App with
   Metadata: read only. No release or pull-request counts: those permissions can read code or diffs.
 - 2026-12-17 (user): Claude merges this PR, the SECURITY.md PR and the members-only profile PR at the user's explicit
@@ -29,6 +31,9 @@ Append or update your own entries only; never write secrets, personal data or pr
 
 ## Recent Handoffs
 
+- **2026-12-17, Claude Code: tech badges, status: PR open (user merges).** Branch `docs/profile-tech-badges`.
+  Verified: unit tests, leak check against the real organization, a local render (all 35 badges load). Not verified:
+  the live profile, which loads the badges from `main` only after the merge.
 - **2026-12-17, Claude Code: animated public-only profile, status: merged by Claude at the user's request.** Branch
   `feat/profile-public-animated`: hero, buttons, card animations, members mode removed. Verified: unit tests, leak
   check over every tracked file, preview frames at start and end, reduced-motion rule on a card opened directly.
