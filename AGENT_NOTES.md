@@ -17,16 +17,21 @@ Append or update your own entries only; never write secrets, personal data or pr
 - 2026-12-17: the App "BlockStorm Profile Stats" (Metadata: read only, no webhook, installed on all repositories)
   exists; `STATS_APP_CLIENT_ID` is a repository variable and `STATS_APP_PRIVATE_KEY` lives only in the `stats`
   environment (deployment branches: main). Rotate the key in the App's settings if it may have leaked.
+- 2026-12-17 (user): no members-only profile; the public profile is the only one. The private profile repository
+  was deleted and its App key revoked. Header and buttons are animated SVGs with link wrappers; subtle motion only.
 - 2026-12-17 (user): redesign around the banner; cards always in the dark brand style; the README text stays static
   (no bot commits to main), everything that changes is a card. The members catalogue is committed daily by the
-  private profile repository's own workflow, with the `tests.yml` badge assumed by convention.
-- 2026-12-17 (user): private repositories are public only as totals; per-repository detail lives in the members-only
-  profile README in the organization's private profile repository.
+  private profile repository's own workflow, with the `tests.yml` badge assumed by convention. (Members part superseded the same day: no members profile.)
+- 2026-12-17 (user): private repositories are public only as totals. (The members-only catalogue was removed the
+  same day.)
 - Commits are counted for active projects only: forks carry upstream history and archived repositories can hold
   imported history.
 
 ## Recent Handoffs
 
+- **2026-12-17, Claude Code: animated public-only profile, status: merged by Claude at the user's request.** Branch
+  `feat/profile-public-animated`: hero, buttons, card animations, members mode removed. Verified: unit tests, leak
+  check over every tracked file, preview frames at start and end, reduced-motion rule on a card opened directly.
 - **2026-12-17, Claude Code: profile redesign, status: merged by Claude at the user's request.** Branch
   `feat/profile-redesign`: banner header, numbers strip, forks card, one dark card style. Verified: unit tests, a local
   run with the leak check over every tracked file, a rendered preview. After merge: check the live page.

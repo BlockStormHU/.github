@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="208" height="40" viewBox="0 0 208 40" role="img" aria-label="Report a vulnerability">
+<title>Report a vulnerability</title>
+<style>
+  .ring { animation: ring 4s ease-in-out 1.7999999999999998s infinite; }
+  @keyframes ring { 0%, 70%, 100% { stroke: #24403f; } 35% { stroke: #3ad0dc; } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<rect class="ring" x="1" y="1" width="206" height="38" rx="19.0" fill="#142628" stroke="#24403f" stroke-width="1.5"/>
+<path d="M3.5 14.5V2M3.5 2.5h8l-1.8 3 1.8 3h-8" transform="translate(18,12.0)" fill="none" stroke="#3ad0dc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="44" y="25.0" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#eef4f4">Report a vulnerability</text>
+</svg>

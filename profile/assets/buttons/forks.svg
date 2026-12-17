@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="193" height="40" viewBox="0 0 193 40" role="img" aria-label="Open-source forks">
+<title>Open-source forks</title>
+<style>
+  .ring { animation: ring 4s ease-in-out 0.0s infinite; }
+  @keyframes ring { 0%, 70%, 100% { stroke: #24403f; } 35% { stroke: #3ad0dc; } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<rect class="ring" x="1" y="1" width="191" height="38" rx="19.0" fill="#142628" stroke="#24403f" stroke-width="1.5"/>
+<path d="M5 3.5a1.5 1.5 0 1 0 0 .01M11 3.5a1.5 1.5 0 1 0 0 .01M8 12.5a1.5 1.5 0 1 0 0 .01M5 5v1.5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2V5M8 8.5V11" transform="translate(18,12.0)" fill="none" stroke="#3ad0dc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="44" y="25.0" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#eef4f4">Open-source forks</text>
+</svg>

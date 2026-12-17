@@ -1,23 +1,18 @@
 #!/usr/bin/env python3
-"""Organization statistics for the BlockStorm profile READMEs.
+"""Statistic cards for the BlockStorm public organization profile.
 
-Two modes:
-
-* Public (default): reads every repository the token can see, reduces private
-  repositories to aggregate numbers, renders the SVG cards into --out (one
-  dark brand style that matches the profile banner), and refuses to write anything if a private repository's name or
-  description would appear in the output or in the --check files.
-* Members (--members FILE): rewrites the catalogue between the markers in a
-  members-only README (the organization's private profile repository). Its
-  output names private repositories and must never go to a public place; it
-  runs only in that private repository's workflow or locally.
+Reads every repository the token can see, reduces private repositories to
+aggregate numbers, renders the SVG cards into --out (one dark brand style
+that matches the profile banner, with entrance animations), and refuses to
+write anything if a private repository's name or description would appear
+in the output or in the --check files.
 
 Only the Python standard library and the GitHub CLI (`gh`) are used. `gh`
 reads its token from GH_TOKEN (CI) or from its own login (local runs), so this
 script never handles a token itself.
 
-Public-mode logs are public (Actions logs of a public repository): no message
-printed in that mode may contain a repository name, description or API path.
+Logs are public (Actions logs of a public repository): no message printed by
+this script may contain a repository name, description or API path.
 """
 
 from __future__ import annotations
@@ -140,7 +135,6 @@ class Repo:
     archived: bool
     language: str
     pushed_at: datetime | None
-    html_url: str
 
     @property
     def own(self) -> bool:
@@ -158,7 +152,6 @@ class Repo:
             archived=bool(raw["archived"]),
             language=str(raw.get("language") or ""),
             pushed_at=parse_time(pushed) if pushed else None,
-            html_url=str(raw["html_url"]),
         )
 
 
@@ -382,6 +375,26 @@ THEME: dict[str, str] = {
 }
 
 
+# Entrance animations, played once when the card loads. Elements keep their
+# final look when animations are off (reduced motion, or a viewer without
+# CSS animation support), because nothing is hidden outside the keyframes.
+ANIMATION_STYLE = (
+    "<style>"
+    ".rise{animation:rise .6s cubic-bezier(.2,.7,.2,1) both}"
+    ".grow-y{transform-box:fill-box;transform-origin:50% 100%;animation:grow-y .7s cubic-bezier(.2,.7,.2,1) both}"
+    ".grow-x{transform-box:fill-box;transform-origin:0 50%;animation:grow-x .8s cubic-bezier(.2,.7,.2,1) both}"
+    "@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}"
+    "@keyframes grow-y{from{transform:scaleY(0)}to{transform:none}}"
+    "@keyframes grow-x{from{transform:scaleX(0)}to{transform:none}}"
+    "@media (prefers-reduced-motion: reduce){*{animation:none!important}}"
+    "</style>"
+)
+
+
+def delay(seconds: float) -> str:
+    return f' style="animation-delay:{seconds:.2f}s"'
+
+
 def esc(value: object) -> str:
     return html.escape(str(value), quote=True)
 
@@ -397,13 +410,13 @@ def card(width: int, height: int, theme: dict[str, str], title: str, subtitle: s
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
         f'viewBox="0 0 {width} {height}" role="img" aria-labelledby="t d">'
-        f'<title id="t">{esc(title)}</title><desc id="d">{esc(desc)}</desc>'
+        f'<title id="t">{esc(title)}</title><desc id="d">{esc(desc)}</desc>{ANIMATION_STYLE}'
         f'<rect x="0.5" y="0.5" width="{width - 1}" height="{height - 1}" rx="10" '
         f'fill="{theme["surface"]}" stroke="{theme["border"]}"/>'
-        f'<rect x="24" y="0.5" width="40" height="3" rx="1.5" fill="{theme["accent"]}"/>'
+        f'<rect class="grow-x" x="24" y="0.5" width="40" height="3" rx="1.5" fill="{theme["accent"]}"/>'
         f'<g font-family="{FONT}">'
-        f'<text x="24" y="34" font-size="16" font-weight="600" fill="{theme["ink"]}">{esc(title)}</text>'
-        f'<text x="{width - 24}" y="34" font-size="12" text-anchor="end" fill="{theme["ink2"]}">{esc(subtitle)}</text>'
+        f'<g class="rise"><text x="24" y="34" font-size="16" font-weight="600" fill="{theme["ink"]}">{esc(title)}</text>'
+        f'<text x="{width - 24}" y="34" font-size="12" text-anchor="end" fill="{theme["ink2"]}">{esc(subtitle)}</text></g>'
         f"{body}</g></svg>\n"
     )
 
@@ -431,17 +444,19 @@ def render_highlights(stats: Stats, theme: dict[str, str]) -> str:
             x = 8 + cell_w * index
             parts.append(f'<line x1="{x:.1f}" x2="{x:.1f}" y1="24" y2="{height - 24}" stroke="{theme["grid"]}"/>')
         parts.append(
+            f'<g class="rise"{delay(0.1 + index * 0.08)}>'
             f'<text x="{cx:.1f}" y="46" font-size="26" font-weight="600" text-anchor="middle" '
             f'fill="{theme["ink"]}">{esc(value)}</text>'
             f'<text x="{cx:.1f}" y="68" font-size="12" text-anchor="middle" fill="{theme["ink"]}">{esc(label)}</text>'
             f'<text x="{cx:.1f}" y="84" font-size="11" text-anchor="middle" fill="{theme["ink2"]}">{esc(note)}</text>'
+            f'</g>'
         )
     desc = "; ".join(f"{label}: {value} ({note})" for label, value, note in cells)
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
         f'viewBox="0 0 {width} {height}" role="img" aria-labelledby="t d">'
         f'<title id="t">BlockStorm in numbers</title><desc id="d">{esc(desc)}. {esc(updated_label(stats))}.</desc>'
-        f'<rect x="0.5" y="0.5" width="{width - 1}" height="{height - 1}" rx="10" '
+        f'{ANIMATION_STYLE}<rect x="0.5" y="0.5" width="{width - 1}" height="{height - 1}" rx="10" '
         f'fill="{theme["surface"]}" stroke="{theme["border"]}"/>'
         f'<g font-family="{FONT}">{"".join(parts)}</g></svg>\n'
     )
@@ -481,6 +496,7 @@ def render_forks(stats: Stats, theme: dict[str, str]) -> str:
     ]
     for index, fork in enumerate(rows):
         y = top + index * row_h
+        parts.append(f'<g class="rise"{delay(0.15 + index * 0.07)}>')
         parts.append(f'<line x1="24" x2="{width - 24}" y1="{y}" y2="{y}" stroke="{theme["grid"]}"/>')
         base = y + 25
         parts.append(f'<text x="24" y="{base}" font-size="14" font-weight="600" fill="{theme["ink"]}">'
@@ -496,6 +512,7 @@ def render_forks(stats: Stats, theme: dict[str, str]) -> str:
         parts.append(f'<rect x="{px}" y="{y + 10}" width="{pill_w}" height="20" rx="10" fill="none" stroke="{stroke}"/>'
                      f'<text x="{px + pill_w / 2}" y="{y + 24}" font-size="11" text-anchor="middle" '
                      f'fill="{theme["ink2"]}">{status}</text>')
+        parts.append("</g>")
     if not rows:
         parts.append(f'<text x="24" y="{top + 25}" font-size="13" fill="{theme["ink2"]}">No public forks.</text>')
     desc = "Our open-source forks: " + "; ".join(
@@ -549,7 +566,8 @@ def render_activity(stats: Stats, theme: dict[str, str]) -> str:
         x = left + index * slot + (slot - bar_w) / 2
         if count:
             h = plot_h * count / scale_max
-            parts.append(f'<path d="{column_path(x, base, bar_w, h)}" fill="{theme["series"]}"/>')
+            parts.append(f'<path class="grow-y"{delay(0.2 + index * 0.012)} '
+                         f'd="{column_path(x, base, bar_w, h)}" fill="{theme["series"]}"/>')
         week_start = first_week + timedelta(weeks=index)
         if week_start.month != last_month and index < len(weeks) - 2:
             if last_month is not None or week_start.day <= 7:
@@ -559,7 +577,7 @@ def render_activity(stats: Stats, theme: dict[str, str]) -> str:
     if peak_index >= 0:
         x = left + peak_index * slot + slot / 2
         y = base - plot_h * peak / scale_max - 6
-        parts.append(f'<text x="{x:.1f}" y="{y:.1f}" font-size="11" text-anchor="middle" '
+        parts.append(f'<text class="rise"{delay(1.0)} x="{x:.1f}" y="{y:.1f}" font-size="11" text-anchor="middle" '
                      f'fill="{theme["ink"]}">{compact(peak)}</text>')
 
     subtitle = f"{compact(stats.commits_12m)} commits · {updated_label(stats)}"
@@ -576,11 +594,12 @@ def render_languages(stats: Stats, theme: dict[str, str]) -> str:
 
     parts = []
     x = float(left)
-    for name, share in stats.languages:
+    for index, (name, share) in enumerate(stats.languages):
         w = usable * share / 100
         colour = theme["other"] if name == OTHER_AREA else slots[LANGUAGE_SLOTS[name]]
         if w >= 0.5:
-            parts.append(f'<rect x="{x:.1f}" y="{bar_y}" width="{w:.1f}" height="{bar_h}" rx="4" fill="{colour}"/>')
+            parts.append(f'<rect class="grow-x"{delay(0.2 + index * 0.12)} x="{x:.1f}" y="{bar_y}" '
+                         f'width="{w:.1f}" height="{bar_h}" rx="4" fill="{colour}"/>')
         x += w + gap
 
     legend_top = bar_y + bar_h + 26
@@ -589,10 +608,11 @@ def render_languages(stats: Stats, theme: dict[str, str]) -> str:
         col, row = index % 2, index // 2
         lx = left + col * 186
         ly = legend_top + row * 26
+        parts.append(f'<g class="rise"{delay(0.5 + index * 0.06)}>')
         parts.append(f'<rect x="{lx}" y="{ly - 10}" width="12" height="12" rx="3" fill="{colour}"/>')
         parts.append(f'<text x="{lx + 20}" y="{ly}" font-size="13" fill="{theme["ink"]}">{esc(name)}</text>')
         parts.append(f'<text x="{lx + 170}" y="{ly}" font-size="13" text-anchor="end" fill="{theme["ink2"]}" '
-                     f'style="font-variant-numeric:tabular-nums">{share:.1f}%</text>')
+                     f'style="font-variant-numeric:tabular-nums">{share:.1f}%</text></g>')
 
     subtitle = f"{stats.language_count} languages"
     desc = "Share of code by language in our active projects: " + ", ".join(
@@ -611,8 +631,10 @@ def render_areas(stats: Stats, theme: dict[str, str]) -> str:
         w = (right - left) * count / peak
         parts.append(f'<text x="{left - 12}" y="{y + 11}" font-size="13" text-anchor="end" fill="{theme["ink"]}">'
                      f'{esc(label)}</text>')
-        parts.append(f'<path d="{bar_path(left, y, w, bar_h)}" fill="{theme["series"]}"/>')
-        parts.append(f'<text x="{left + w + 8:.1f}" y="{y + 11}" font-size="13" fill="{theme["ink2"]}">{count}</text>')
+        parts.append(f'<path class="grow-x"{delay(0.2 + index * 0.08)} d="{bar_path(left, y, w, bar_h)}" '
+                     f'fill="{theme["series"]}"/>')
+        parts.append(f'<text class="rise"{delay(0.6 + index * 0.08)} x="{left + w + 8:.1f}" y="{y + 11}" '
+                     f'font-size="13" fill="{theme["ink2"]}">{count}</text>')
 
     subtitle = f"{stats.active_projects} active projects"
     desc = "Active projects per area: " + ", ".join(f"{label} {count}" for label, count in stats.areas)
@@ -642,68 +664,6 @@ def render_all(stats: Stats) -> dict[str, str]:
     return {f"{name}.svg": render(stats, THEME) for name, render in RENDERERS.items()}
 
 
-# --------------------------------------------------------------- members mode
-
-CATALOGUE_START = "<!-- catalogue:start -->"
-CATALOGUE_END = "<!-- catalogue:end -->"
-
-
-# Every active project runs its tests in `tests.yml` (organization convention).
-# Checking that would need Actions: read, which can read workflow logs, so the
-# badge is linked by convention; a repository without the workflow shows
-# "no status".
-TESTS_WORKFLOW = "tests.yml"
-
-
-def render_catalogue(org: str, repos: Sequence[Repo], upstream_of: Callable[[str], str | None]) -> str:
-    """The members-only project tables. Deterministic: same data, same text."""
-    def cell(text: str) -> str:
-        return text.replace("|", "\\|").replace("\n", " ")
-
-    def pushed(repo: Repo) -> str:
-        return f"{repo.pushed_at:%Y-%m-%d}" if repo.pushed_at else "—"
-
-    lines: list[str] = []
-    own = [r for r in repos if r.own and not r.archived]
-    order = [label for _, label in AREAS] + [OTHER_AREA]
-    for area in order:
-        members = sorted((r for r in own if area_of(r.name) == area), key=lambda r: r.name.lower())
-        if not members:
-            continue
-        lines += [f"### {area}", "", "| Repository | What it is | Language | Last push | Tests |", "|---|---|---|---|---|"]
-        for repo in members:
-            workflow = f"https://github.com/{org}/{repo.name}/actions/workflows/{TESTS_WORKFLOW}"
-            badge = f"[![tests]({workflow}/badge.svg)]({workflow})"
-            lines.append(f"| [{repo.name}]({repo.html_url}) | {cell(repo.description) or '—'} | "
-                         f"{repo.language or '—'} | {pushed(repo)} | {badge} |")
-        lines.append("")
-
-    forks = sorted((r for r in repos if r.fork), key=lambda r: (r.archived, r.name.lower()))
-    if forks:
-        lines += ["### Open-source forks", "", "| Repository | Upstream | Status | Last push |", "|---|---|---|---|"]
-        for repo in forks:
-            parent = upstream_of(repo.name)
-            upstream = f"[{parent}](https://github.com/{parent})" if parent else "—"
-            status = "archived" if repo.archived else "maintained"
-            lines.append(f"| [{repo.name}]({repo.html_url}) | {upstream} | {status} | {pushed(repo)} |")
-        lines.append("")
-
-    archived = sorted((r for r in repos if r.archived and not r.fork), key=lambda r: r.name.lower())
-    if archived:
-        lines += ["<details><summary>Archived projects</summary>", "", "| Repository | What it was |", "|---|---|"]
-        lines += [f"| [{r.name}]({r.html_url}) | {cell(r.description) or '—'} |" for r in archived]
-        lines += ["", "</details>", ""]
-    return "\n".join(lines)
-
-
-def replace_catalogue(document: str, catalogue: str) -> str:
-    start = document.find(CATALOGUE_START)
-    end = document.find(CATALOGUE_END)
-    if start < 0 or end < start:
-        raise StatsError("the members README has no catalogue markers")
-    return document[: start + len(CATALOGUE_START)] + "\n" + catalogue + "\n" + document[end:]
-
-
 # ------------------------------------------------------------------------ main
 
 
@@ -725,34 +685,17 @@ def run_public(org: str, out: Path, checks: Sequence[Path], now: datetime) -> No
     print(f"wrote {len(files)} cards: {stats.total_repos} repositories, {stats.commits_12m} commits")
 
 
-def run_members(org: str, target: Path) -> None:
-    """Rewrites the catalogue; only the private profile repository runs this."""
-    repos = [Repo.from_api(raw) for raw in paginate(f"orgs/{org}/repos?type=all", gh_api)]
-    catalogue = render_catalogue(org, repos, lambda name: parent_of(org, name, gh_api))
-    document = target.read_text(encoding="utf-8")
-    updated = replace_catalogue(document, catalogue)
-    if updated == document:
-        print("catalogue unchanged")
-        return
-    target.write_text(updated, encoding="utf-8")
-    print(f"updated the catalogue in {target}")
-
-
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--org", required=True)
-    parser.add_argument("--out", type=Path, help="public mode: directory for the SVG cards")
+    parser.add_argument("--out", type=Path, help="directory for the SVG cards")
     parser.add_argument("--check", type=Path, action="append", default=[],
-                        help="public mode: extra file that must not name a private repository")
-    parser.add_argument("--members", type=Path, help="members mode: README whose catalogue to rewrite")
+                        help="extra file that must not name a private repository")
     args = parser.parse_args(argv)
     now = datetime.now(UTC).replace(microsecond=0)
 
-    if args.members:
-        run_members(args.org, args.members)  # private repository only: full errors are fine
-        return 0
     if args.out is None:
-        parser.error("--out is required in public mode")
+        parser.error("--out is required")
     try:
         run_public(args.org, args.out, args.check, now)
     except StatsError as exc:

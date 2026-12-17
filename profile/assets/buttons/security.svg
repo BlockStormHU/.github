@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="164" height="40" viewBox="0 0 164 40" role="img" aria-label="Security policy">
+<title>Security policy</title>
+<style>
+  .ring { animation: ring 4s ease-in-out 1.2s infinite; }
+  @keyframes ring { 0%, 70%, 100% { stroke: #24403f; } 35% { stroke: #3ad0dc; } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<rect class="ring" x="1" y="1" width="162" height="38" rx="19.0" fill="#142628" stroke="#24403f" stroke-width="1.5"/>
+<path d="M8 1.5l5.5 2v4c0 3.3-2.3 5.8-5.5 7-3.2-1.2-5.5-3.7-5.5-7v-4zM5.8 8l1.6 1.6L10.5 6.5" transform="translate(18,12.0)" fill="none" stroke="#3ad0dc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="44" y="25.0" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#eef4f4">Security policy</text>
+</svg>
