@@ -1,5 +1,5 @@
-# Runs the stats generator's unit tests on pull requests. No secrets here: the
-# leak check against real private repositories runs only in stats.yml.
+# Runs the profile generator's unit tests on pull requests. No secrets here: the
+# leak check against real private repositories runs only in profile.yml.
 name: CI
 
 on:
@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
 
       - name: Compile
-        run: python3 -m py_compile scripts/org_stats.py
+        run: python3 -m py_compile scripts/*.py
 
       - name: Unit tests
         run: python3 -m unittest discover -s tests -v

@@ -1,0 +1,30 @@
+{
+  "tagline": "The team behind the BlockStorm Minecraft network",
+  "intro": "We build and run the software behind our network ourselves: plugins, web apps, bots and the infrastructure they run on.",
+  "numbers": "A snapshot of our repositories",
+  "activity": "Commits on the default branches of our active projects, the languages they are written in and how they split across areas.",
+  "build": {
+    "intro": "Everything our network runs on is our own work, from the plugins players see to the servers underneath.",
+    "areas": {
+      "Minecraft plugins": "Gameplay, moderation and network features for our Minecraft servers.",
+      "Web apps": "Web applications for our players and for the team.",
+      "Extensions": "Extensions for the software we run our servers with.",
+      "Bots": "Bots for our community and for the team.",
+      "Infrastructure": "Servers, networking, monitoring and backups, managed as code.",
+      "Other": "Shared libraries, tooling and everything else."
+    }
+  },
+  "forks": {
+    "intro": "Open-source projects we depend on and keep public forks of.",
+    "note": "Each fork keeps its original license; changes we make there are released under the same terms."
+  },
+  "tech": "The languages, platforms and tools our active projects use, detected from our repositories every day.",
+  "how_we_work": [
+    {"title": "Tested in CI", "text": "every active project runs its automated tests on every change."},
+    {"title": "Pinned supply chain", "text": "every third-party build step is pinned to an exact version, enforced for the whole organization."},
+    {"title": "Kept current", "text": "dependency and security updates arrive as automated pull requests."},
+    {"title": "Built by CI", "text": "releases are built and published automatically, never by hand."}
+  ],
+  "security": "Please don't report security problems in public issues; report them privately instead.",
+  "footer": "This profile refreshes daily from our repositories. Private repositories count only towards totals and the technology list; their names and contents are never published here."
+}

@@ -1,0 +1,179 @@
+# Regenerates the organization profile (profile/README.md and profile/assets/) with scripts/profile.py and commits
+# it to main when something changed. Generated files only: everything else reaches main through a pull request
+# (see AGENTS.md).
+#
+# Two jobs: `generate` reads the repositories through the stats App (Metadata: read only) and has no write access;
+# `publish` runs only this repository's code, checks every file under profile/ and every tracked file again (only
+# the expected files, no private repository names), and pushes with the publisher App, the only bypass actor of
+# the main ruleset.
+#
+# Both App keys live in the `stats` environment, which only main may use. Never add a pull_request trigger. Logs of
+# this repository are public, so nothing here may print repository names.
+name: Profile
+
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - scripts/**
+      - profile/content.json
+      - profile/assets/badges/**
+      - .github/workflows/profile.yml
+
+permissions: {}
+
+concurrency:
+  group: profile
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: stats # holds STATS_APP_PRIVATE_KEY; deployment branches: main only
+    permissions:
+      contents: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Unit tests
+        run: python3 -m unittest discover -s tests
+
+      - name: Require the stats App
+        env:
+          CLIENT_ID: ${{ vars.STATS_APP_CLIENT_ID }}
+          HAS_KEY: ${{ secrets.STATS_APP_PRIVATE_KEY != '' }}
+        run: |
+          if [ -z "$CLIENT_ID" ] || [ "$HAS_KEY" != "true" ]; then
+            echo "::error::Set the STATS_APP_CLIENT_ID variable and STATS_APP_PRIVATE_KEY secret (see AGENTS.md)."
+            exit 1
+          fi
+
+      - name: Stats token (metadata)
+        id: stats
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.STATS_APP_CLIENT_ID }}
+          private-key: ${{ secrets.STATS_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          permission-metadata: read
+
+      - name: Generate the profile
+        env:
+          GH_TOKEN: ${{ steps.stats.outputs.token }}
+        run: python3 -I scripts/profile.py --org "$GITHUB_REPOSITORY_OWNER"
+
+      # Artifacts of a public repository can be downloaded, so the profile is checked before it is uploaded too.
+      - name: Check for private repository names
+        env:
+          GH_TOKEN: ${{ steps.stats.outputs.token }}
+        run: python3 -I scripts/profile.py --org "$GITHUB_REPOSITORY_OWNER" --check-only
+
+      - name: Hand the profile to the publish job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: profile
+          path: |
+            profile/README.md
+            profile/assets/
+          retention-days: 1
+          if-no-files-found: error
+
+  publish:
+    needs: generate
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: stats # the App keys: stats for the leak check, publisher for the push
+    permissions:
+      contents: read # checkout only; the push uses the publisher App's token, never GITHUB_TOKEN
+    steps:
+      - name: Require the Apps
+        env:
+          STATS_ID: ${{ vars.STATS_APP_CLIENT_ID }}
+          PUBLISH_ID: ${{ vars.PUBLISH_APP_CLIENT_ID }}
+          HAS_STATS_KEY: ${{ secrets.STATS_APP_PRIVATE_KEY != '' }}
+          HAS_PUBLISH_KEY: ${{ secrets.PUBLISH_APP_PRIVATE_KEY != '' }}
+        run: |
+          if [ -z "$STATS_ID" ] || [ "$HAS_STATS_KEY" != "true" ]; then
+            echo "::error::Set the STATS_APP_CLIENT_ID variable and STATS_APP_PRIVATE_KEY secret (see AGENTS.md)."
+            exit 1
+          fi
+          if [ -z "$PUBLISH_ID" ] || [ "$HAS_PUBLISH_KEY" != "true" ]; then
+            echo "::error::Set the PUBLISH_APP_CLIENT_ID variable and PUBLISH_APP_PRIVATE_KEY secret in the stats environment (see AGENTS.md)."
+            exit 1
+          fi
+
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Take the generated profile
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: profile
+          path: ${{ runner.temp }}/profile
+
+      - name: Replace the profile with it
+        env:
+          NEW: ${{ runner.temp }}/profile
+        run: |
+          set -euo pipefail
+          test -f "$NEW/README.md"
+          test -d "$NEW/assets"
+          rm -rf profile/README.md profile/assets
+          cp "$NEW/README.md" profile/README.md
+          cp -R "$NEW/assets" profile/assets
+
+      - name: Stats token (metadata)
+        id: stats
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.STATS_APP_CLIENT_ID }}
+          private-key: ${{ secrets.STATS_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          permission-metadata: read
+
+      - name: Check for private repository names
+        env:
+          GH_TOKEN: ${{ steps.stats.outputs.token }}
+        run: python3 -I scripts/profile.py --org "$GITHUB_REPOSITORY_OWNER" --check-only
+
+      # Minted only after the check passed, and only for this repository.
+      - name: Publisher token (contents of this repository)
+        id: publish
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.PUBLISH_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PUBLISH_APP_PRIVATE_KEY }}
+          owner: blockstormhu
+          repositories: .github
+          permission-contents: write
+
+      - name: Commit what changed
+        env:
+          PUSH_TOKEN: ${{ steps.publish.outputs.token }}
+        run: |
+          set -euo pipefail
+          git add -A -- profile
+          if git diff --cached --quiet; then
+            echo "Profile unchanged."
+            exit 0
+          fi
+          git -c core.hooksPath=/dev/null \
+              -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit --quiet -m "chore(profile): refresh the profile"
+          basic="$(printf 'x-access-token:%s' "$PUSH_TOKEN" | base64 -w0)"
+          echo "::add-mask::$basic"
+          # Passed through the environment, not the command line, so it stays out of the process list.
+          GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $basic" \
+            git -c core.hooksPath=/dev/null push --quiet "https://github.com/${GITHUB_REPOSITORY}.git" HEAD:main

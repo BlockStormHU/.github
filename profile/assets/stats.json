@@ -1,0 +1,181 @@
+{
+  "date": "2026-12-17",
+  "org": "blockstormhu",
+  "repositories": {
+    "total": 30,
+    "private": 23,
+    "public": 7
+  },
+  "active_projects": 19,
+  "committed_4w": 19,
+  "commits_12m": 260,
+  "weekly_commits": [0, 0, 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 15, 4, 13, 2, 4, 0, 0, 0, 0, 0, 0, 0, 1, 5, 0, 33, 0, 26, 65, 30, 10, 1, 32],
+  "areas": [
+    {
+      "name": "Minecraft plugins",
+      "projects": 9
+    },
+    {
+      "name": "Web apps",
+      "projects": 4
+    },
+    {
+      "name": "Extensions",
+      "projects": 4
+    },
+    {
+      "name": "Bots",
+      "projects": 1
+    },
+    {
+      "name": "Infrastructure",
+      "projects": 1
+    }
+  ],
+  "languages": [
+    {
+      "name": "Java",
+      "percent": 63.0,
+      "includes": []
+    },
+    {
+      "name": "TypeScript",
+      "percent": 29.0,
+      "includes": []
+    },
+    {
+      "name": "Python",
+      "percent": 2.0,
+      "includes": []
+    },
+    {
+      "name": "CSS",
+      "percent": 1.9,
+      "includes": []
+    },
+    {
+      "name": "Shell",
+      "percent": 1.7,
+      "includes": []
+    },
+    {
+      "name": "Other",
+      "percent": 2.4,
+      "includes": [
+        "Jinja",
+        "JavaScript",
+        "Rust",
+        "Dockerfile",
+        "Kotlin",
+        "HTML",
+        "PLpgSQL"
+      ]
+    }
+  ],
+  "language_count": 12,
+  "forks": [
+    {
+      "name": "mc-fastasyncworldedit-legacy-fork",
+      "upstream": "RefineDevelopment/FastAsyncWorldEdit-Legacy",
+      "archived": false,
+      "updated": "2026-11-19"
+    },
+    {
+      "name": "mc-gen-splitting-fork",
+      "upstream": "MetallicGoat/Gen-Splitting",
+      "archived": false,
+      "updated": "2026-11-19"
+    },
+    {
+      "name": "mc-intave-fork",
+      "upstream": "intave/intave",
+      "archived": false,
+      "updated": "2026-12-13"
+    },
+    {
+      "name": "mc-phantomworlds-fork",
+      "upstream": "TheNewEconomy/PhantomWorlds",
+      "archived": false,
+      "updated": "2026-12-14"
+    },
+    {
+      "name": "mc-znpcsplus-fork",
+      "upstream": "Pyrbu/ZNPCsPlus",
+      "archived": false,
+      "updated": "2026-11-19"
+    },
+    {
+      "name": "archive-pelican-enhanced-server-sorter-fork",
+      "upstream": "pelican-plugins-community/enhanced-server-sorter",
+      "archived": true,
+      "updated": "2026-11-19"
+    }
+  ],
+  "tech": [
+    {
+      "category": "LANGUAGES",
+      "items": [
+        "Java",
+        "TypeScript",
+        "Rust",
+        "Python"
+      ]
+    },
+    {
+      "category": "MINECRAFT PLATFORM",
+      "items": [
+        "Purpur",
+        "Folia",
+        "Paper",
+        "Carbon",
+        "Velocity",
+        "PacketEvents"
+      ]
+    },
+    {
+      "category": "WEB & APPLICATIONS",
+      "items": [
+        "Node.js",
+        "Fastify",
+        "React",
+        "Angular",
+        "Vite",
+        "Axum",
+        "WebRTC",
+        "discord.js"
+      ]
+    },
+    {
+      "category": "DATA STORES",
+      "items": [
+        "MySQL",
+        "MariaDB",
+        "Redis"
+      ]
+    },
+    {
+      "category": "BUILD & CI/CD",
+      "items": [
+        "Gradle",
+        "Docker",
+        "GitHub Actions",
+        "Reposilite"
+      ]
+    },
+    {
+      "category": "INFRASTRUCTURE & OPERATIONS",
+      "items": [
+        "Ansible",
+        "Calagopus",
+        "Nginx",
+        "WireGuard",
+        "nftables",
+        "Restic",
+        "Zabbix",
+        "Cloudflare",
+        "Let's Encrypt",
+        "Debian"
+      ]
+    }
+  ]
+}
