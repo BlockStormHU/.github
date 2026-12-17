@@ -10,6 +10,8 @@ Append or update your own entries only; never write secrets, personal data or pr
 
 ## Key Decisions & Pitfalls
 
+- 2026-12-17 (user): images on the profile are not clickable, except the link buttons. GitHub links every
+  image outside a link to its file; a `<picture>` wrapper stops that (a bare `<a>` does not).
 - 2026-12-17 (user): the README text is generic (no panel, no "which tool for what"); technologies appear only on
   the daily `tech.svg` card, detected from languages and repository topics. Everything that changes stays a card on
   the `stats` branch (no bot commits to main); badges on the card cannot link to project sites. Area labels
