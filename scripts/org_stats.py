@@ -4,12 +4,13 @@
 Two modes:
 
 * Public (default): reads every repository the token can see, reduces private
-  repositories to aggregate numbers, renders light and dark SVG cards into
-  --out, and refuses to write anything if a private repository's name or
+  repositories to aggregate numbers, renders the SVG cards into --out (one
+  dark brand style that matches the profile banner), and refuses to write anything if a private repository's name or
   description would appear in the output or in the --check files.
 * Members (--members FILE): rewrites the catalogue between the markers in a
-  members-only README (the organization's private profile repository). Run locally;
-  its output names private repositories and must never go to a public place.
+  members-only README (the organization's private profile repository). Its
+  output names private repositories and must never go to a public place; it
+  runs only in that private repository's workflow or locally.
 
 Only the Python standard library and the GitHub CLI (`gh`) are used. `gh`
 reads its token from GH_TOKEN (CI) or from its own login (local runs), so this
@@ -162,12 +163,27 @@ class Repo:
 
 
 @dataclass(frozen=True)
+class Fork:
+    """A public fork of another project: every field is public information."""
+
+    name: str
+    upstream: str  # owner/name of the forked project, "" if GitHub no longer knows it
+    archived: bool
+    pushed_at: datetime | None
+
+    @property
+    def label(self) -> str:
+        return self.upstream.rsplit("/", 1)[-1] if self.upstream else self.name
+
+
+@dataclass(frozen=True)
 class Snapshot:
     """Raw API data, before it is reduced to aggregates."""
 
     repos: list[Repo]
     languages: dict[str, dict[str, int]]  # own active repo -> bytes per language
     weekly_commits: dict[str, list[int]]  # own active repo -> 52 weekly counts, oldest first
+    upstreams: dict[str, str] = field(default_factory=dict)  # public fork -> owner/name of its parent
 
 
 @dataclass(frozen=True)
@@ -188,6 +204,7 @@ class Stats:
     areas: list[tuple[str, int]]  # display order, empty areas dropped
     languages: list[tuple[str, float]]  # share in percent, largest first, "Other" last
     language_count: int = field(default=0)
+    forks_list: list[Fork] = field(default_factory=list)  # public forks only, maintained first
 
 
 def parse_time(value: str) -> datetime:
@@ -216,7 +233,19 @@ def collect(org: str, now: datetime, api: Callable[[str], Response] = gh_api,
     for name in active:
         body = api(f"repos/{org}/{name}/languages").body
         languages[name] = body if isinstance(body, dict) else {}
-    return Snapshot(repos, languages, participation(org, active, api, sleep))
+
+    upstreams: dict[str, str] = {}
+    for repo in repos:
+        if repo.fork and not repo.private:
+            upstreams[repo.name] = parent_of(org, repo.name, api) or ""
+    return Snapshot(repos, languages, participation(org, active, api, sleep), upstreams)
+
+
+def parent_of(org: str, name: str, api: Callable[[str], Response]) -> str | None:
+    """owner/name of the project a fork was made from (Metadata: read)."""
+    body = api(f"repos/{org}/{name}").body
+    parent = body.get("parent") if isinstance(body, dict) else None
+    return str(parent["full_name"]) if isinstance(parent, dict) and parent.get("full_name") else None
 
 
 def participation(org: str, names: Sequence[str], api: Callable[[str], Response],
@@ -288,6 +317,11 @@ def compute(snapshot: Snapshot, now: datetime) -> Stats:
         areas=areas,
         languages=language_shares(totals),
         language_count=len(totals),
+        forks_list=sorted(
+            (Fork(r.name, snapshot.upstreams.get(r.name, ""), r.archived, r.pushed_at)
+             for r in forks if not r.private),
+            key=lambda f: (f.archived, f.label.lower()),
+        ),
     )
 
 
@@ -331,31 +365,20 @@ def find_leaks(texts: dict[str, str], private_repos: Iterable[Repo]) -> list[str
 
 FONT = "system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif"
 
-THEMES: dict[str, dict[str, str]] = {
-    "light": {
-        "surface": "#ffffff",
-        "border": "#d8dee4",
-        "ink": "#191919",
-        "ink2": "#5f6b6d",
-        "grid": "#e7e7e7",
-        "baseline": "#c2c2c2",
-        "series": "#008c99",
-        "accent": "#3ad0dc",
-        "other": "#a3a3a3",
-        "langs": "#257de0,#f47230,#00b894,#f2a600,#ee7fac,#008a17,#6a4ce2,#ec4647",
-    },
-    "dark": {
-        "surface": "#142628",
-        "border": "#24403f",
-        "ink": "#eef4f4",
-        "ink2": "#a3b8ba",
-        "grid": "#213a3c",
-        "baseline": "#3b5a5c",
-        "series": "#19b0bd",
-        "accent": "#3ad0dc",
-        "other": "#6f8486",
-        "langs": "#338ced,#e76624,#00a888,#d28e05,#e24d8b,#0aac23,#9887ef,#eb6263",
-    },
+# One dark brand style for every card: the profile opens with the dark banner,
+# so the cards match it in both GitHub themes. Colours were checked with the
+# dataviz palette validator against this surface.
+THEME: dict[str, str] = {
+    "surface": "#142628",  # the banner's edge colour is #132426
+    "border": "#24403f",
+    "ink": "#eef4f4",
+    "ink2": "#a3b8ba",
+    "grid": "#213a3c",
+    "baseline": "#3b5a5c",
+    "series": "#19b0bd",
+    "accent": "#3ad0dc",
+    "other": "#6f8486",
+    "langs": "#338ced,#e76624,#00a888,#d28e05,#e24d8b,#0aac23,#9887ef,#eb6263",
 }
 
 
@@ -389,34 +412,97 @@ def updated_label(stats: Stats) -> str:
     return f"Updated {stats.generated:%Y-%m-%d}"
 
 
-def render_overview(stats: Stats, theme: dict[str, str]) -> str:
-    areas = len(stats.areas)
-    tiles = [
-        ("Repositories", compact(stats.total_repos),
-         f"{stats.private_repos} private · {stats.public_repos} public"),
-        ("Active projects", compact(stats.active_projects),
-         f"across {areas} area{'s' if areas != 1 else ''}"),
-        ("Archived repositories", compact(stats.archived_repos), "kept for reference"),
+def render_highlights(stats: Stats, theme: dict[str, str]) -> str:
+    """The strip of headline numbers that sits under the banner."""
+    cells = [
+        ("Repositories", compact(stats.total_repos), f"{stats.private_repos} private · {stats.public_repos} public"),
+        ("Active projects", compact(stats.active_projects), f"in {len(stats.areas)} areas"),
         ("Commits", compact(stats.commits_12m), "last 12 months"),
-        ("Projects with commits", compact(stats.committed_4w), "last 4 weeks"),
-        ("Open-source forks", compact(stats.forks),
-         f"{stats.active_forks} maintained · {stats.forks - stats.active_forks} archived"),
+        ("Active lately", compact(stats.committed_4w), "projects, last 4 weeks"),
+        ("Languages", compact(stats.language_count), "in active projects"),
+        ("Open-source forks", compact(stats.forks), f"{stats.active_forks} maintained"),
     ]
-    width, cols, gap, tile_h, top = 840, 3, 12, 76, 56
-    tile_w = (width - 48 - gap * (cols - 1)) // cols
+    width, height = 840, 104
+    cell_w = (width - 16) / len(cells)
     parts = []
-    for index, (label, value, note) in enumerate(tiles):
-        x = 24 + (index % cols) * (tile_w + gap)
-        y = top + (index // cols) * (tile_h + gap)
+    for index, (label, value, note) in enumerate(cells):
+        cx = 8 + cell_w * index + cell_w / 2
+        if index:
+            x = 8 + cell_w * index
+            parts.append(f'<line x1="{x:.1f}" x2="{x:.1f}" y1="24" y2="{height - 24}" stroke="{theme["grid"]}"/>')
         parts.append(
-            f'<rect x="{x}" y="{y}" width="{tile_w}" height="{tile_h}" rx="8" fill="none" stroke="{theme["grid"]}"/>'
-            f'<text x="{x + 14}" y="{y + 22}" font-size="12" fill="{theme["ink2"]}">{esc(label)}</text>'
-            f'<text x="{x + 14}" y="{y + 52}" font-size="28" font-weight="600" fill="{theme["ink"]}">{esc(value)}</text>'
-            f'<text x="{x + tile_w - 14}" y="{y + 52}" font-size="11" text-anchor="end" fill="{theme["ink2"]}">{esc(note)}</text>'
+            f'<text x="{cx:.1f}" y="46" font-size="26" font-weight="600" text-anchor="middle" '
+            f'fill="{theme["ink"]}">{esc(value)}</text>'
+            f'<text x="{cx:.1f}" y="68" font-size="12" text-anchor="middle" fill="{theme["ink"]}">{esc(label)}</text>'
+            f'<text x="{cx:.1f}" y="84" font-size="11" text-anchor="middle" fill="{theme["ink2"]}">{esc(note)}</text>'
         )
-    height = top + 2 * tile_h + gap + 24
-    desc = "; ".join(f"{label}: {value} ({note})" for label, value, note in tiles)
-    return card(width, height, theme, "BlockStorm at a glance", updated_label(stats), "".join(parts), desc)
+    desc = "; ".join(f"{label}: {value} ({note})" for label, value, note in cells)
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
+        f'viewBox="0 0 {width} {height}" role="img" aria-labelledby="t d">'
+        f'<title id="t">BlockStorm in numbers</title><desc id="d">{esc(desc)}. {esc(updated_label(stats))}.</desc>'
+        f'<rect x="0.5" y="0.5" width="{width - 1}" height="{height - 1}" rx="10" '
+        f'fill="{theme["surface"]}" stroke="{theme["border"]}"/>'
+        f'<g font-family="{FONT}">{"".join(parts)}</g></svg>\n'
+    )
+
+
+def ago(moment: datetime | None, now: datetime) -> str:
+    if moment is None:
+        return "never"
+    days = (now - moment).days
+    if days < 1:
+        return "today"
+    if days < 14:
+        return f"{days} day{'s' if days != 1 else ''} ago"
+    if days < 60:
+        return f"{days // 7} weeks ago"
+    if days < 730:
+        return f"{days // 30} months ago"
+    return f"{days // 365} years ago"
+
+
+UPSTREAM_MAX_CHARS = 42  # fits the "forked from" column (x 300 to 620) at 13px
+
+
+def shorten(text: str, limit: int) -> str:
+    return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
+
+
+def render_forks(stats: Stats, theme: dict[str, str]) -> str:
+    """Our public forks: project, upstream, last update and status."""
+    width, top, row_h = 840, 80, 40
+    rows = stats.forks_list
+    height = top + max(1, len(rows)) * row_h + 12
+    parts = [
+        f'<text x="24" y="{top - 8}" font-size="11" fill="{theme["ink2"]}">PROJECT</text>'
+        f'<text x="300" y="{top - 8}" font-size="11" fill="{theme["ink2"]}">FORKED FROM</text>'
+        f'<text x="620" y="{top - 8}" font-size="11" fill="{theme["ink2"]}">UPDATED</text>'
+    ]
+    for index, fork in enumerate(rows):
+        y = top + index * row_h
+        parts.append(f'<line x1="24" x2="{width - 24}" y1="{y}" y2="{y}" stroke="{theme["grid"]}"/>')
+        base = y + 25
+        parts.append(f'<text x="24" y="{base}" font-size="14" font-weight="600" fill="{theme["ink"]}">'
+                     f'{esc(fork.label)}</text>')
+        parts.append(f'<text x="300" y="{base}" font-size="13" fill="{theme["ink2"]}">'
+                     f'{esc(shorten(fork.upstream, UPSTREAM_MAX_CHARS) or "—")}</text>')
+        parts.append(f'<text x="620" y="{base}" font-size="13" fill="{theme["ink2"]}">'
+                     f'{esc(ago(fork.pushed_at, stats.generated))}</text>')
+        status = "archived" if fork.archived else "maintained"
+        pill_w = 84
+        px = width - 24 - pill_w
+        stroke = theme["baseline"] if fork.archived else theme["series"]
+        parts.append(f'<rect x="{px}" y="{y + 10}" width="{pill_w}" height="20" rx="10" fill="none" stroke="{stroke}"/>'
+                     f'<text x="{px + pill_w / 2}" y="{y + 24}" font-size="11" text-anchor="middle" '
+                     f'fill="{theme["ink2"]}">{status}</text>')
+    if not rows:
+        parts.append(f'<text x="24" y="{top + 25}" font-size="13" fill="{theme["ink2"]}">No public forks.</text>')
+    desc = "Our open-source forks: " + "; ".join(
+        f"{f.label} (from {f.upstream or 'unknown'}, {'archived' if f.archived else 'maintained'}, "
+        f"updated {ago(f.pushed_at, stats.generated)})" for f in rows)
+    subtitle = f"{stats.active_forks} maintained · {stats.forks - stats.active_forks} archived"
+    return card(width, height, theme, "Fork status", subtitle, "".join(parts), desc)
 
 
 def nice_step(maximum: int) -> int:
@@ -530,7 +616,7 @@ def render_areas(stats: Stats, theme: dict[str, str]) -> str:
 
     subtitle = f"{stats.active_projects} active projects"
     desc = "Active projects per area: " + ", ".join(f"{label} {count}" for label, count in stats.areas)
-    return card(width, height, theme, "What we build", subtitle, "".join(parts), desc)
+    return card(width, height, theme, "Projects by area", subtitle, "".join(parts), desc)
 
 
 def bar_path(x: float, y: float, width: float, height: float, radius: float = 4) -> str:
@@ -544,19 +630,16 @@ def bar_path(x: float, y: float, width: float, height: float, radius: float = 4)
 
 
 RENDERERS: dict[str, Callable[[Stats, dict[str, str]], str]] = {
-    "overview": render_overview,
+    "highlights": render_highlights,
     "activity": render_activity,
     "languages": render_languages,
     "areas": render_areas,
+    "forks": render_forks,
 }
 
 
 def render_all(stats: Stats) -> dict[str, str]:
-    return {
-        f"{name}-{mode}.svg": render(stats, THEMES[mode])
-        for name, render in RENDERERS.items()
-        for mode in THEMES
-    }
+    return {f"{name}.svg": render(stats, THEME) for name, render in RENDERERS.items()}
 
 
 # --------------------------------------------------------------- members mode
@@ -565,26 +648,22 @@ CATALOGUE_START = "<!-- catalogue:start -->"
 CATALOGUE_END = "<!-- catalogue:end -->"
 
 
-def tests_workflow(org: str, name: str, api: Callable[[str], Response]) -> str | None:
-    body = api(f"repos/{org}/{name}/actions/workflows").body
-    workflows = body.get("workflows", []) if isinstance(body, dict) else []
-    paths = [w["path"] for w in workflows if w.get("state") == "active"]
-    for path in paths:
-        if path.endswith("/tests.yml"):
-            return path.rsplit("/", 1)[1]
-    return None
+# Every active project runs its tests in `tests.yml` (organization convention).
+# Checking that would need Actions: read, which can read workflow logs, so the
+# badge is linked by convention; a repository without the workflow shows
+# "no status".
+TESTS_WORKFLOW = "tests.yml"
 
 
-def render_catalogue(org: str, repos: Sequence[Repo], now: datetime,
-                     workflow_of: Callable[[str], str | None],
-                     parent_of: Callable[[str], str | None]) -> str:
+def render_catalogue(org: str, repos: Sequence[Repo], upstream_of: Callable[[str], str | None]) -> str:
+    """The members-only project tables. Deterministic: same data, same text."""
     def cell(text: str) -> str:
         return text.replace("|", "\\|").replace("\n", " ")
 
     def pushed(repo: Repo) -> str:
         return f"{repo.pushed_at:%Y-%m-%d}" if repo.pushed_at else "—"
 
-    lines = [f"_Generated {now:%Y-%m-%d} by `scripts/org_stats.py --members` in the public `.github` repository._", ""]
+    lines: list[str] = []
     own = [r for r in repos if r.own and not r.archived]
     order = [label for _, label in AREAS] + [OTHER_AREA]
     for area in order:
@@ -593,9 +672,8 @@ def render_catalogue(org: str, repos: Sequence[Repo], now: datetime,
             continue
         lines += [f"### {area}", "", "| Repository | What it is | Language | Last push | Tests |", "|---|---|---|---|---|"]
         for repo in members:
-            workflow = workflow_of(repo.name)
-            badge = (f"[![tests](https://github.com/{org}/{repo.name}/actions/workflows/{workflow}/badge.svg)]"
-                     f"(https://github.com/{org}/{repo.name}/actions/workflows/{workflow})") if workflow else "—"
+            workflow = f"https://github.com/{org}/{repo.name}/actions/workflows/{TESTS_WORKFLOW}"
+            badge = f"[![tests]({workflow}/badge.svg)]({workflow})"
             lines.append(f"| [{repo.name}]({repo.html_url}) | {cell(repo.description) or '—'} | "
                          f"{repo.language or '—'} | {pushed(repo)} | {badge} |")
         lines.append("")
@@ -604,7 +682,7 @@ def render_catalogue(org: str, repos: Sequence[Repo], now: datetime,
     if forks:
         lines += ["### Open-source forks", "", "| Repository | Upstream | Status | Last push |", "|---|---|---|---|"]
         for repo in forks:
-            parent = parent_of(repo.name)
+            parent = upstream_of(repo.name)
             upstream = f"[{parent}](https://github.com/{parent})" if parent else "—"
             status = "archived" if repo.archived else "maintained"
             lines.append(f"| [{repo.name}]({repo.html_url}) | {upstream} | {status} | {pushed(repo)} |")
@@ -635,7 +713,8 @@ def run_public(org: str, out: Path, checks: Sequence[Path], now: datetime) -> No
     files = render_all(stats)
     texts = dict(files)
     for path in checks:
-        texts[str(path)] = path.read_text(encoding="utf-8")
+        # Binary files (the banner) are checked too; undecodable bytes are dropped.
+        texts[str(path)] = path.read_bytes().decode("utf-8", errors="ignore")
     texts["generator"] = Path(__file__).read_text(encoding="utf-8")
     leaks = find_leaks(texts, (r for r in snapshot.repos if r.private))
     if leaks:
@@ -646,16 +725,16 @@ def run_public(org: str, out: Path, checks: Sequence[Path], now: datetime) -> No
     print(f"wrote {len(files)} cards: {stats.total_repos} repositories, {stats.commits_12m} commits")
 
 
-def run_members(org: str, target: Path, now: datetime) -> None:
+def run_members(org: str, target: Path) -> None:
+    """Rewrites the catalogue; only the private profile repository runs this."""
     repos = [Repo.from_api(raw) for raw in paginate(f"orgs/{org}/repos?type=all", gh_api)]
-
-    def parent_of(name: str) -> str | None:
-        body = gh_api(f"repos/{org}/{name}").body
-        parent = body.get("parent") if isinstance(body, dict) else None
-        return str(parent["full_name"]) if isinstance(parent, dict) else None
-
-    catalogue = render_catalogue(org, repos, now, lambda name: tests_workflow(org, name, gh_api), parent_of)
-    target.write_text(replace_catalogue(target.read_text(encoding="utf-8"), catalogue), encoding="utf-8")
+    catalogue = render_catalogue(org, repos, lambda name: parent_of(org, name, gh_api))
+    document = target.read_text(encoding="utf-8")
+    updated = replace_catalogue(document, catalogue)
+    if updated == document:
+        print("catalogue unchanged")
+        return
+    target.write_text(updated, encoding="utf-8")
     print(f"updated the catalogue in {target}")
 
 
@@ -670,7 +749,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     now = datetime.now(UTC).replace(microsecond=0)
 
     if args.members:
-        run_members(args.org, args.members, now)  # local only: full errors are fine
+        run_members(args.org, args.members)  # private repository only: full errors are fine
         return 0
     if args.out is None:
         parser.error("--out is required in public mode")

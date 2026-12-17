@@ -199,10 +199,12 @@ class ApiTests(unittest.TestCase):
             "orgs/o/repos": [s.Response(200, [raw_repo("mc-a"), raw_repo("f", fork=True, private=False)])],
             "repos/o/mc-a/languages": [s.Response(200, {"Java": 10})],
             "repos/o/mc-a/stats/participation": [s.Response(200, {"all": [1] * 52})],
+            "repos/o/f": [s.Response(200, {"name": "f", "parent": {"full_name": "upstream/f"}})],
         })
         api.routes["orgs/o/repos"][0].body.append(raw_repo("archive-x", archived=True))
         snapshot = s.collect("o", NOW, api, lambda _: None)
         self.assertEqual(snapshot.languages, {"mc-a": {"Java": 10}})
+        self.assertEqual(snapshot.upstreams, {"f": "upstream/f"})
         # Forks carry upstream history and archived repositories may hold imported history.
         self.assertEqual(list(snapshot.weekly_commits), ["mc-a"])
         self.assertFalse(any("/stats/" in call for call in api.calls if "mc-a" not in call))
@@ -211,16 +213,48 @@ class ApiTests(unittest.TestCase):
 
 
 class RenderTests(unittest.TestCase):
-    def test_every_card_is_well_formed_svg_in_both_themes(self) -> None:
+    def test_every_card_is_well_formed_svg(self) -> None:
         cards = s.render_all(s.compute(ComputeTests().snapshot(), NOW))
-        self.assertEqual(len(cards), len(s.RENDERERS) * 2)
+        self.assertEqual(sorted(cards), sorted(f"{name}.svg" for name in s.RENDERERS))
         for name, svg in cards.items():
             with self.subTest(card=name):
                 root = ET.fromstring(svg)
                 self.assertTrue(root.tag.endswith("svg"))
                 self.assertNotIn("<script", svg)
-                if name.startswith(("overview", "activity")):
+                if name in ("highlights.svg", "activity.svg"):
                     self.assertIn("Updated 2026-06-15", svg)
+
+    def test_forks_card_lists_public_forks_maintained_first(self) -> None:
+        snapshot = ComputeTests().snapshot()
+        snapshot = s.Snapshot(snapshot.repos, snapshot.languages, snapshot.weekly_commits,
+                              {"upstream-fork": "someone/Upstream", "old-fork": ""})
+        stats = s.compute(snapshot, NOW)
+        self.assertEqual([f.label for f in stats.forks_list], ["Upstream", "old-fork"])
+        svg = s.render_forks(stats, s.THEME)
+        self.assertLess(svg.index("Upstream"), svg.index("old-fork"))
+        self.assertIn("someone/Upstream", svg)
+        self.assertIn("archived", svg)
+        self.assertIn("3 days ago", svg)
+
+    def test_private_forks_stay_off_the_forks_card(self) -> None:
+        snapshot = s.Snapshot([repo("mc-a"), repo("secret-fork", fork=True)], {}, {"mc-a": [0] * 52})
+        stats = s.compute(snapshot, NOW)
+        self.assertEqual(stats.forks_list, [])
+        self.assertNotIn("secret-fork", s.render_forks(stats, s.THEME))
+
+    def test_long_upstream_names_are_shortened(self) -> None:
+        self.assertEqual(s.shorten("short/name", 42), "short/name")
+        long_name = "a-very-long-community-organization/some-long-plugin-name"
+        self.assertEqual(len(s.shorten(long_name, 42)), 42)
+        self.assertTrue(s.shorten(long_name, 42).endswith("…"))
+
+    def test_ago(self) -> None:
+        self.assertEqual(s.ago(None, NOW), "never")
+        self.assertEqual(s.ago(NOW - timedelta(hours=3), NOW), "today")
+        self.assertEqual(s.ago(NOW - timedelta(days=1), NOW), "1 day ago")
+        self.assertEqual(s.ago(NOW - timedelta(days=20), NOW), "2 weeks ago")
+        self.assertEqual(s.ago(NOW - timedelta(days=95), NOW), "3 months ago")
+        self.assertEqual(s.ago(NOW - timedelta(days=800), NOW), "2 years ago")
 
     def test_zero_activity_renders(self) -> None:
         snapshot = s.Snapshot([repo("mc-a")], {}, {"mc-a": [0] * 52})
@@ -242,13 +276,23 @@ class MembersTests(unittest.TestCase):
     def test_catalogue_groups_by_area_and_escapes_pipes(self) -> None:
         repos = [repo("mc-a", description="x | y"), repo("web-b"), repo("up", private=False, fork=True),
                  repo("archive-z", archived=True, description="gone")]
-        text = s.render_catalogue("o", repos, NOW, lambda name: "tests.yml" if name == "mc-a" else None,
-                                  lambda name: "upstream/up")
+        text = s.render_catalogue("o", repos, lambda name: "upstream/up")
         self.assertIn("### Minecraft plugins", text)
         self.assertIn("x \\| y", text)
         self.assertIn("actions/workflows/tests.yml/badge.svg", text)
         self.assertIn("[upstream/up](https://github.com/upstream/up)", text)
         self.assertIn("Archived projects", text)
+        self.assertEqual(text, s.render_catalogue("o", repos, lambda name: "upstream/up"))  # deterministic
+
+    def test_members_run_leaves_an_unchanged_file_alone(self) -> None:
+        doc = f"head\n{s.CATALOGUE_START}\nsame\n{s.CATALOGUE_END}\ntail"
+        target = mock.Mock(spec=Path)
+        target.read_text.return_value = doc
+        with mock.patch.object(s, "paginate", return_value=[]), \
+                mock.patch.object(s, "render_catalogue", return_value="same"), \
+                contextlib.redirect_stdout(io.StringIO()):
+            s.run_members("o", target)
+        target.write_text.assert_not_called()
 
     def test_replace_catalogue(self) -> None:
         doc = f"head\n{s.CATALOGUE_START}\nold\n{s.CATALOGUE_END}\ntail"
@@ -269,7 +313,8 @@ class MainTests(unittest.TestCase):
     def test_refuses_to_write_when_output_would_leak(self) -> None:
         snapshot = s.Snapshot([repo("mc-a"), repo("mc-hidden")], {}, {"mc-a": [0] * 52, "mc-hidden": [0] * 52})
         with mock.patch.object(s, "collect", return_value=snapshot), \
-                mock.patch.object(Path, "read_text", side_effect=lambda *a, **k: "mentions mc-hidden"), \
+                mock.patch.object(Path, "read_bytes", return_value=b"mentions mc-hidden \x89PNG"), \
+                mock.patch.object(Path, "read_text", return_value="generator source"), \
                 mock.patch.object(Path, "write_text") as write:
             with self.assertRaises(s.StatsError):
                 s.run_public("o", Path("out"), [Path("README.md")], NOW)
