@@ -19,13 +19,13 @@
 
 ## By the numbers
 
-A snapshot of our repositories, 2026-12-17.
+A snapshot of our repositories, 2026-12-18.
 
 <table>
 <tr>
 <td align="center" valign="top" width="16%"><picture><img src="assets/spacer.svg" width="90%" height="1" alt="" align="left"></picture><b>30</b><br><sub>REPOSITORIES</sub><br><sub>23 private · 7 public</sub></td>
 <td align="center" valign="top" width="16%"><picture><img src="assets/spacer.svg" width="90%" height="1" alt="" align="left"></picture><b>19</b><br><sub>ACTIVE PROJECTS</sub><br><sub>in 5 areas</sub></td>
-<td align="center" valign="top" width="16%"><picture><img src="assets/spacer.svg" width="90%" height="1" alt="" align="left"></picture><b>260</b><br><sub>COMMITS</sub><br><sub>last 12 months</sub></td>
+<td align="center" valign="top" width="16%"><picture><img src="assets/spacer.svg" width="90%" height="1" alt="" align="left"></picture><b>263</b><br><sub>COMMITS</sub><br><sub>last 12 months</sub></td>
 <td align="center" valign="top" width="16%"><picture><img src="assets/spacer.svg" width="90%" height="1" alt="" align="left"></picture><b>19</b><br><sub>ACTIVE LATELY</sub><br><sub>projects, last 4 weeks</sub></td>
 <td align="center" valign="top" width="16%"><picture><img src="assets/spacer.svg" width="90%" height="1" alt="" align="left"></picture><b>12</b><br><sub>LANGUAGES</sub><br><sub>in active projects</sub></td>
 <td align="center" valign="top" width="16%"><picture><img src="assets/spacer.svg" width="90%" height="1" alt="" align="left"></picture><b>6</b><br><sub>OPEN-SOURCE FORKS</sub><br><sub>5 maintained</sub></td>
@@ -37,7 +37,7 @@ A snapshot of our repositories, 2026-12-17.
 Commits on the default branches of our active projects, the languages they are written in and how they split across areas.
 
 <p align="center">
-  <picture><img src="assets/activity.svg" width="100%" alt="Weekly commits on the default branches of our active projects over the last 52 weeks: 260 in total, at most 65 in one week."></picture>
+  <picture><img src="assets/activity.svg" width="100%" alt="Weekly commits on the default branches of our active projects over the last 52 weeks: 263 in total, at most 80 in one week."></picture>
 </p>
 
 ### Languages
@@ -75,7 +75,7 @@ Open-source projects we depend on and keep public forks of.
 <tr><th align="left">Project</th><th align="left">Forked from</th><th align="left">Last updated</th><th align="left">Status</th></tr>
 <tr><td><a href="https://github.com/blockstormhu/mc-fastasyncworldedit-legacy-fork"><b>FastAsyncWorldEdit-Legacy</b></a></td><td><a href="https://github.com/RefineDevelopment/FastAsyncWorldEdit-Legacy">RefineDevelopment/FastAsyncWorldEdit-Legacy</a></td><td>2026-11-19</td><td>maintained</td></tr>
 <tr><td><a href="https://github.com/blockstormhu/mc-gen-splitting-fork"><b>Gen-Splitting</b></a></td><td><a href="https://github.com/MetallicGoat/Gen-Splitting">MetallicGoat/Gen-Splitting</a></td><td>2026-11-19</td><td>maintained</td></tr>
-<tr><td><a href="https://github.com/blockstormhu/mc-intave-fork"><b>intave</b></a></td><td><a href="https://github.com/intave/intave">intave/intave</a></td><td>2026-12-13</td><td>maintained</td></tr>
+<tr><td><a href="https://github.com/blockstormhu/mc-intave-fork"><b>intave</b></a></td><td><a href="https://github.com/intave/intave">intave/intave</a></td><td>2026-12-17</td><td>maintained</td></tr>
 <tr><td><a href="https://github.com/blockstormhu/mc-phantomworlds-fork"><b>PhantomWorlds</b></a></td><td><a href="https://github.com/TheNewEconomy/PhantomWorlds">TheNewEconomy/PhantomWorlds</a></td><td>2026-12-14</td><td>maintained</td></tr>
 <tr><td><a href="https://github.com/blockstormhu/mc-znpcsplus-fork"><b>ZNPCsPlus</b></a></td><td><a href="https://github.com/Pyrbu/ZNPCsPlus">Pyrbu/ZNPCsPlus</a></td><td>2026-11-19</td><td>maintained</td></tr>
 <tr><td><a href="https://github.com/blockstormhu/archive-pelican-enhanced-server-sorter-fork"><b>enhanced-server-sorter</b></a></td><td><a href="https://github.com/pelican-plugins-community/enhanced-server-sorter">pelican-plugins-community/enhanced-server-sorter</a></td><td>2026-11-19</td><td>archived</td></tr>

@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-17",
+  "date": "2026-12-18",
   "org": "blockstormhu",
   "repositories": {
     "total": 30,
@@ -8,8 +8,8 @@
   },
   "active_projects": 19,
   "committed_4w": 19,
-  "commits_12m": 260,
-  "weekly_commits": [0, 0, 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 15, 4, 13, 2, 4, 0, 0, 0, 0, 0, 0, 0, 1, 5, 0, 33, 0, 26, 65, 30, 10, 1, 32],
+  "commits_12m": 263,
+  "weekly_commits": [0, 0, 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 18, 7, 8, 1, 4, 0, 0, 0, 0, 0, 0, 0, 1, 5, 0, 33, 14, 24, 80, 3, 10, 1, 35],
   "areas": [
     {
       "name": "Minecraft plugins",
@@ -90,7 +90,7 @@
       "name": "mc-intave-fork",
       "upstream": "intave/intave",
       "archived": false,
-      "updated": "2026-12-13"
+      "updated": "2026-12-17"
     },
     {
       "name": "mc-phantomworlds-fork",
