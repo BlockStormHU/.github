@@ -19,14 +19,14 @@
 
 ## By the numbers
 
-A snapshot of our repositories, 2026-12-18.
+A snapshot of our repositories, 2026-12-19.
 
 <table>
 <tr>
-<td align="center" valign="top" width="16%"><picture><img src="assets/spacer.svg" width="90%" height="1" alt="" align="left"></picture><b>30</b><br><sub>REPOSITORIES</sub><br><sub>23 private · 7 public</sub></td>
-<td align="center" valign="top" width="16%"><picture><img src="assets/spacer.svg" width="90%" height="1" alt="" align="left"></picture><b>19</b><br><sub>ACTIVE PROJECTS</sub><br><sub>in 5 areas</sub></td>
-<td align="center" valign="top" width="16%"><picture><img src="assets/spacer.svg" width="90%" height="1" alt="" align="left"></picture><b>263</b><br><sub>COMMITS</sub><br><sub>last 12 months</sub></td>
-<td align="center" valign="top" width="16%"><picture><img src="assets/spacer.svg" width="90%" height="1" alt="" align="left"></picture><b>19</b><br><sub>ACTIVE LATELY</sub><br><sub>projects, last 4 weeks</sub></td>
+<td align="center" valign="top" width="16%"><picture><img src="assets/spacer.svg" width="90%" height="1" alt="" align="left"></picture><b>31</b><br><sub>REPOSITORIES</sub><br><sub>24 private · 7 public</sub></td>
+<td align="center" valign="top" width="16%"><picture><img src="assets/spacer.svg" width="90%" height="1" alt="" align="left"></picture><b>20</b><br><sub>ACTIVE PROJECTS</sub><br><sub>in 5 areas</sub></td>
+<td align="center" valign="top" width="16%"><picture><img src="assets/spacer.svg" width="90%" height="1" alt="" align="left"></picture><b>267</b><br><sub>COMMITS</sub><br><sub>last 12 months</sub></td>
+<td align="center" valign="top" width="16%"><picture><img src="assets/spacer.svg" width="90%" height="1" alt="" align="left"></picture><b>20</b><br><sub>ACTIVE LATELY</sub><br><sub>projects, last 4 weeks</sub></td>
 <td align="center" valign="top" width="16%"><picture><img src="assets/spacer.svg" width="90%" height="1" alt="" align="left"></picture><b>12</b><br><sub>LANGUAGES</sub><br><sub>in active projects</sub></td>
 <td align="center" valign="top" width="16%"><picture><img src="assets/spacer.svg" width="90%" height="1" alt="" align="left"></picture><b>6</b><br><sub>OPEN-SOURCE FORKS</sub><br><sub>5 maintained</sub></td>
 </tr>
@@ -37,21 +37,21 @@ A snapshot of our repositories, 2026-12-18.
 Commits on the default branches of our active projects, the languages they are written in and how they split across areas.
 
 <p align="center">
-  <picture><img src="assets/activity.svg" width="100%" alt="Weekly commits on the default branches of our active projects over the last 52 weeks: 263 in total, at most 80 in one week."></picture>
+  <picture><img src="assets/activity.svg" width="100%" alt="Weekly commits on the default branches of our active projects over the last 52 weeks: 267 in total, at most 81 in one week."></picture>
 </p>
 
 ### Languages
 
-<picture><img src="assets/languages.svg" width="100%" alt="Share of code by language in our active projects: Java 63.0%, TypeScript 29.0%, Python 2.0%, CSS 1.9%, Shell 1.7%, Other 2.4%"></picture>
+<picture><img src="assets/languages.svg" width="100%" alt="Share of code by language in our active projects: Java 70.5%, TypeScript 23.1%, Python 1.6%, CSS 1.5%, Shell 1.4%, Other 1.9%"></picture>
 
-<picture><img src="assets/swatch-0.svg" width="12" height="12" alt=""></picture> Java <b>63.0%</b> &nbsp; <picture><img src="assets/swatch-1.svg" width="12" height="12" alt=""></picture> TypeScript <b>29.0%</b> &nbsp; <picture><img src="assets/swatch-2.svg" width="12" height="12" alt=""></picture> Python <b>2.0%</b> &nbsp; <picture><img src="assets/swatch-3.svg" width="12" height="12" alt=""></picture> CSS <b>1.9%</b> &nbsp; <picture><img src="assets/swatch-4.svg" width="12" height="12" alt=""></picture> Shell <b>1.7%</b> &nbsp; <picture><img src="assets/swatch-5.svg" width="12" height="12" alt=""></picture> Other (Jinja, JavaScript, Rust, Dockerfile, Kotlin, HTML, PLpgSQL) <b>2.4%</b>
+<picture><img src="assets/swatch-0.svg" width="12" height="12" alt=""></picture> Java <b>70.5%</b> &nbsp; <picture><img src="assets/swatch-1.svg" width="12" height="12" alt=""></picture> TypeScript <b>23.1%</b> &nbsp; <picture><img src="assets/swatch-2.svg" width="12" height="12" alt=""></picture> Python <b>1.6%</b> &nbsp; <picture><img src="assets/swatch-3.svg" width="12" height="12" alt=""></picture> CSS <b>1.5%</b> &nbsp; <picture><img src="assets/swatch-4.svg" width="12" height="12" alt=""></picture> Shell <b>1.4%</b> &nbsp; <picture><img src="assets/swatch-5.svg" width="12" height="12" alt=""></picture> Other (Jinja, JavaScript, Rust, Dockerfile, Kotlin, HTML, PLpgSQL) <b>1.9%</b>
 
-<sub>Share of code in our 19 active projects; forks and archived repositories are not counted.</sub>
+<sub>Share of code in our 20 active projects; forks and archived repositories are not counted.</sub>
 
 ### Projects per area
 
 <p align="center">
-  <picture><img src="assets/areas.svg" width="100%" alt="Active projects per area: Minecraft plugins 9, Web apps 4, Extensions 4, Bots 1, Infrastructure 1"></picture>
+  <picture><img src="assets/areas.svg" width="100%" alt="Active projects per area: Minecraft plugins 10, Web apps 4, Extensions 4, Bots 1, Infrastructure 1"></picture>
 </p>
 
 ## What we build
@@ -60,7 +60,7 @@ Everything our network runs on is our own work, from the plugins players see to 
 
 <table>
 <tr><th align="left">Area</th><th align="right">Active projects</th><th align="left">What we build there</th></tr>
-<tr><td><b>Minecraft plugins</b></td><td align="right">9</td><td>Gameplay, moderation and network features for our Minecraft servers.</td></tr>
+<tr><td><b>Minecraft plugins</b></td><td align="right">10</td><td>Gameplay, moderation and network features for our Minecraft servers.</td></tr>
 <tr><td><b>Web apps</b></td><td align="right">4</td><td>Web applications for our players and for the team.</td></tr>
 <tr><td><b>Extensions</b></td><td align="right">4</td><td>Extensions for the software we run our servers with.</td></tr>
 <tr><td><b>Bots</b></td><td align="right">1</td><td>Bots for our community and for the team.</td></tr>

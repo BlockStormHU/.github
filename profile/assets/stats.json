@@ -1,19 +1,19 @@
 {
-  "date": "2026-12-18",
+  "date": "2026-12-19",
   "org": "blockstormhu",
   "repositories": {
-    "total": 30,
-    "private": 23,
+    "total": 31,
+    "private": 24,
     "public": 7
   },
-  "active_projects": 19,
-  "committed_4w": 19,
-  "commits_12m": 263,
-  "weekly_commits": [0, 0, 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 18, 7, 8, 1, 4, 0, 0, 0, 0, 0, 0, 0, 1, 5, 0, 33, 14, 24, 80, 3, 10, 1, 35],
+  "active_projects": 20,
+  "committed_4w": 20,
+  "commits_12m": 267,
+  "weekly_commits": [0, 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 18, 8, 7, 1, 4, 0, 0, 0, 0, 0, 0, 1, 1, 4, 0, 33, 17, 22, 81, 1, 10, 1, 39],
   "areas": [
     {
       "name": "Minecraft plugins",
-      "projects": 9
+      "projects": 10
     },
     {
       "name": "Web apps",
@@ -35,32 +35,32 @@
   "languages": [
     {
       "name": "Java",
-      "percent": 63.0,
+      "percent": 70.5,
       "includes": []
     },
     {
       "name": "TypeScript",
-      "percent": 29.0,
+      "percent": 23.1,
       "includes": []
     },
     {
       "name": "Python",
-      "percent": 2.0,
+      "percent": 1.6,
       "includes": []
     },
     {
       "name": "CSS",
-      "percent": 1.9,
+      "percent": 1.5,
       "includes": []
     },
     {
       "name": "Shell",
-      "percent": 1.7,
+      "percent": 1.4,
       "includes": []
     },
     {
       "name": "Other",
-      "percent": 2.4,
+      "percent": 1.9,
       "includes": [
         "Jinja",
         "JavaScript",
